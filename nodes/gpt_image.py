@@ -317,10 +317,6 @@ class LNGPTImage2(io.ComfyNode):
             description=(
                 "通过兼容 OpenAI 图像接口的自定义服务生成或编辑 GPT Image 图像。"
                 "请求可能消耗外部服务额度。"
-                "下拉说明：模型为要调用的 GPT Image 模型；尺寸选「自动」由服务决定、选具体像素为固定输出尺寸、"
-                "选「自定义」时使用下方自定义宽高（仅支持自定义尺寸的模型有效，宽高须为 16 的倍数）；背景「自动」由模型决定、"
-                "「不透明」输出实底图、「透明」保留 Alpha 通道（取决于模型支持）；质量从低到最高，越高越慢、消耗额度越多；"
-                "客户端伪装「自动」仅对已知受限域名启用、「强制」始终伪装、「关闭」从不伪装。"
             ),
             search_aliases=["GPT图像", "图像生成", "图片编辑", "GPT Image 2", "中转 API"],
             inputs=[
@@ -352,14 +348,14 @@ class LNGPTImage2(io.ComfyNode):
                     display_name="模型",
                     default="gpt-image-2",
                     options=MODEL_OPTIONS,
-                    tooltip="选择执行图像生成或编辑的模型。",
+                    tooltip="选择要调用的 GPT Image 模型；模型决定可用的尺寸与背景选项。",
                 ),
                 io.Combo.Input(
                     "size",
                     display_name="尺寸",
                     default="自动",
                     options=SIZE_OPTIONS,
-                    tooltip="选择输出尺寸；自定义仅适用于支持自定义宽高的模型。",
+                    tooltip="输出尺寸：「自动」由服务决定；选具体像素为固定输出尺寸；「自定义」时使用下方自定义宽高（仅支持自定义尺寸的模型有效，宽高须为 16 的倍数）。",
                 ),
                 io.Int.Input(
                     "custom_width",
@@ -384,14 +380,14 @@ class LNGPTImage2(io.ComfyNode):
                     display_name="背景",
                     default="自动",
                     options=["自动", "不透明", "透明"],
-                    tooltip="选择自动、不透明或透明背景；可用选项取决于模型。",
+                    tooltip="输出背景：「自动」由模型决定；「不透明」输出实底图；「透明」保留 Alpha 通道（取决于模型是否支持）。",
                 ),
                 io.Combo.Input(
                     "quality",
                     display_name="质量",
                     default="低",
                     options=list(QUALITY_TO_API),
-                    tooltip="选择生成质量；质量越高，通常耗时和额度消耗越大。",
+                    tooltip="生成质量从低到最高（低/中/高/超高/最高）：越高细节通常越好，但耗时和额度消耗越大。",
                 ),
                 io.Autogrow.Input(
                     "images",

@@ -1,22 +1,22 @@
 # LN-Image Title
 
-Adds an outside title bar above or below the image, or overlays a title inside the image; batch images can take per-line titles. Dropdowns: Title Position Outside Top/Bottom extends the canvas with a bar (taller output), Inside Top/Bottom overlays the bar on the image, Middle centers it; Text Alignment aligns text left/center/right inside the bar; Output Size scales by long edge before drawing: Original keeps size, 1K/2K/4K scale to that long edge.
+Adds an outside title bar above or below the image, or overlays a title inside the image; batch images can take per-line titles.
 
 ## Inputs
 
 | Input | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `Image` | IMAGE | – | Input image; batches supported. **Required.** |
-| `Titles (one per line)` | STRING | `image-01` | One title line per batch image. **Required.** |
-| `Title Position` | COMBO | – | Outside/inside top, middle, inside/outside bottom. **Required.** |
+| `Image` | IMAGE | – | **Required**. Image that receives the title; a batch consumes one title line per frame. |
+| `Titles (one per line)` | STRING | `image-01` | **Required**. One line per frame in the batch; frames without a line keep an empty title bar. |
+| `Title Position` | COMBO | – | **Required**. Title bar position: "Outside Top/Bottom" extends a bar outside the image (output grows taller); "Inside Top/Bottom" overlays the bar inside the image (size unchanged); "Middle" centers the bar. |
 | `Bar Color` | COLOR | `#2563EB` | Title bar background color. **Required.** |
-| `Bar Opacity` | INT | `60` | Bar background opacity, 0-100%. **Required.** |
+| `Bar Opacity` | INT | `60` | **Required**. Opacity of the title bar background; 0 makes it fully transparent. |
 | `Bar Height` | INT | `10` | Bar height as a percentage of image height. **Required.** |
-| `Font Size` | INT | `36` | Title font size; auto-shrinks to fit. **Required.** |
+| `Font Size` | INT | `36` | **Required**. Title font size in pixels. |
 | `Padding` | INT | `4` | Gap between title bar and image edge. **Required.** |
-| `Text Color` | COLOR | `#FFFFFF` | Title text color. **Required.** |
-| `Text Alignment` | COMBO | – | Left, center or right. **Required.** |
-| `Output Size` | COMBO | – | Scale by long edge before drawing: original, 1K, 2K or 4K. **Required.** |
+| `Text Color` | COLOR | `#FFFFFF` | **Required**. Color of the title text. |
+| `Text Alignment` | COMBO | – | **Required**. Horizontal alignment of the title text inside the bar: Left, Center or Right. |
+| `Output Size` | COMBO | – | **Required**. Scale the image by its longest edge before drawing the title: "Original" keeps the size; "1K/2K/4K" scales the longest edge to 1024/2048/4096. |
 
 ## Outputs
 

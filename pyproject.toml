@@ -1,6 +1,6 @@
 [project]
 name = "comfyui-ln"
-version = "3.3.1"
+version = "3.3.3"
 description = "主人自用的 ComfyUI V3 多节点插件"
 requires-python = ">=3.10"
 readme = "README_CN.md"

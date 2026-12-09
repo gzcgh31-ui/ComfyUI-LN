@@ -6,7 +6,7 @@ Checks whether any input is empty: outputs true when unconnected or empty, false
 
 | Input | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `Input` | * | – | Any type. Unconnected or empty content outputs true; whitespace-only strings count as non-empty. |
+| `Input` | * | – | Input of any type. Unconnected counts as empty (true); connected but empty content (empty string, empty list, ...) also outputs true; otherwise false. Note: whitespace-only strings count as non-empty. |
 
 ## Outputs
 

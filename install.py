@@ -17,9 +17,20 @@ MODEL_URLS = (
     "http://dlib.net/files/shape_predictor_5_face_landmarks.dat.bz2",
 )
 FONT_URLS = (
-    "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
     "https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
+    "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
 )
+FONT_EXTENSIONS = {".ttf", ".otf", ".ttc", ".otc"}
+
+
+def _has_font(fonts_dir: Path) -> bool:
+    """fonts/ 里已有任意字体文件时，不再下载默认字体。"""
+    if not fonts_dir.is_dir():
+        return False
+    return any(
+        path.is_file() and path.suffix.lower() in FONT_EXTENSIONS and path.stat().st_size > 0
+        for path in fonts_dir.iterdir()
+    )
 
 
 def _download(urls, destination: Path, *, decompress_bz2: bool = False) -> bool:
@@ -29,9 +40,21 @@ def _download(urls, destination: Path, *, decompress_bz2: bool = False) -> bool:
     destination.parent.mkdir(parents=True, exist_ok=True)
     for url in urls:
         try:
-            print(f"[ComfyUI-LN] 下载 {destination.name} <- {url}")
+            print(f"[ComfyUI-LN] 下载 {destination.name} <- {url}", flush=True)
+            chunks = []
+            downloaded = 0
+            next_report = 2_000_000
             with urllib.request.urlopen(url, timeout=180) as response:
-                data = response.read()
+                while True:
+                    chunk = response.read(262144)
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                    downloaded += len(chunk)
+                    if downloaded >= next_report:
+                        print(f"[ComfyUI-LN] {destination.name} 已下载 {downloaded / 1e6:.1f} MB", flush=True)
+                        next_report += 2_000_000
+            data = b"".join(chunks)
             if decompress_bz2:
                 data = bz2.decompress(data)
             if len(data) < 100_000:
@@ -52,7 +75,11 @@ def main() -> int:
         ROOT / "models" / "shape_predictor_5_face_landmarks.dat",
         decompress_bz2=True,
     )
-    ok_font = _download(FONT_URLS, ROOT / "fonts" / "思源黑体-常规.otf")
+    if _has_font(ROOT / "fonts"):
+        print("[ComfyUI-LN] fonts/ 已有字体，跳过默认字体下载")
+        ok_font = True
+    else:
+        ok_font = _download(FONT_URLS, ROOT / "fonts" / "思源黑体-常规.otf")
     if not ok_model:
         print("[ComfyUI-LN] 人脸模型下载失败：首次使用人脸节点时会自动重试下载")
     if not ok_font:

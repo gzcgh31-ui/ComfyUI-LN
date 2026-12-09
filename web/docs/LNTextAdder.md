@@ -1,24 +1,24 @@
 # LN-Text Adder
 
-Renders text onto an image with adjustable font, size, spacing, position, max width, alignment and outline. The Font dropdown lists only font files in the plugin fonts/ folder; add fonts there and restart ComfyUI to use them. System fonts are not read. Dropdowns: Font picks from the plugin fonts/ folder only; Alignment left/center/right aligns text within the Max Width region (or the text block itself when Max Width is 0).
+Renders text onto an image with adjustable font, size, spacing, position, max width, alignment and outline. The Font dropdown lists only font files in the plugin fonts/ folder; add fonts there and restart ComfyUI to use them. System fonts are not read.
 
 ## Inputs
 
 | Input | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `Image` | IMAGE | – | Base image; RGB/RGBA/grayscale/batch, output keeps size. **Required.** |
-| `Text` | STRING | `` | Text to render; Enter starts a new line. **Required.** |
-| `Font` | COMBO | – | Font dropdown; lists only font files in the plugin fonts/ folder. **Required.** |
-| `Font Size` | INT | `48` | Pixels. **Required.** |
-| `Letter Spacing` | INT | `0` | Extra gap between characters; negative tightens. **Required.** |
-| `Line Spacing` | INT | `0` | Line height = glyph height + this value. **Required.** |
-| `X` | INT | `50` | Top-left X of the text block; negatives allowed. **Required.** |
-| `Y` | INT | `50` | Y of the first line's glyph top; negatives allowed. **Required.** |
-| `Max Width` | INT | `0` | Wrap width; 0 = unlimited; small values wrap by characters per line. **Required.** |
-| `Alignment` | COMBO | `left` | Within the Max Width region, or the text block when Max Width is 0. **Required.** |
-| `Text Color` | COLOR | `#ffffff` | Fill color. **Required.** |
-| `Outline Color` | COLOR | `#000000` | Outline color. **Required.** |
-| `Outline Width` | INT | `0` | Outline thickness in pixels; 0 disables. **Required.** |
+| `Image` | IMAGE | – | **Required**. Base image; supports RGB, RGBA, grayscale and batches. Output keeps the input size. |
+| `Text` | STRING | `` | **Required**. Text to render. Enter starts a new line; long lines wrap at Max Width. |
+| `Font` | COMBO | – | **Required**. Font dropdown. Bundled fonts live in the package fonts/ folder; system fonts are scanned automatically. |
+| `Font Size` | INT | `48` | **Required**. Font size in pixels. |
+| `Letter Spacing` | INT | `0` | **Required**. Extra horizontal gap between characters; negative values tighten. |
+| `Line Spacing` | INT | `0` | **Required**. Line height = glyph height + this value; positive spreads lines, negative tightens. |
+| `X` | INT | `50` | **Required**. X coordinate of the text block's top-left corner; negative values allowed for bleed layouts. |
+| `Y` | INT | `50` | **Required**. Y coordinate of the first line's glyph top; negative values allowed. |
+| `Max Width` | INT | `0` | **Required**. Wrap lines wider than this; 0 = unlimited. Small values (e.g. 12) wrap by characters per line. |
+| `Alignment` | COMBO | `left` | **Required**. Alignment within the Max Width area: left, center or right; with Max Width 0 the text block's own width is used. |
+| `Text Color` | COLOR | `#ffffff` | **Required**. Text fill color (color picker). |
+| `Outline Color` | COLOR | `#000000` | **Required**. Outline color (color picker). |
+| `Outline Width` | INT | `0` | **Required**. Outline thickness in pixels; 0 disables the outline. |
 
 ## Outputs
 

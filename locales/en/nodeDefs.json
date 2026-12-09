@@ -49,7 +49,7 @@
   },
   "LNImageTitle": {
     "display_name": "LN-Image Title",
-    "description": "Adds an outside title bar above or below the image, or overlays a title inside the image; batch images can take per-line titles. Dropdowns: Title Position Outside Top/Bottom extends the canvas with a bar (taller output), Inside Top/Bottom overlays the bar on the image, Middle centers it; Text Alignment aligns text left/center/right inside the bar; Output Size scales by long edge before drawing: Original keeps size, 1K/2K/4K scale to that long edge.",
+    "description": "Adds an outside title bar above or below the image, or overlays a title inside the image; batch images can take per-line titles.",
     "inputs": {
       "image": {
         "name": "Image",
@@ -61,7 +61,7 @@
       },
       "title_position": {
         "name": "Title Position",
-        "tooltip": "Outside positions grow the output height; inside positions cover the image edge without changing its size.",
+        "tooltip": "Title bar position: \"Outside Top/Bottom\" extends a bar outside the image (output grows taller); \"Inside Top/Bottom\" overlays the bar inside the image (size unchanged); \"Middle\" centers the bar.",
         "options": {
           "outside_top": "Outside Top",
           "inside_top": "Inside Top",
@@ -96,7 +96,7 @@
       },
       "text_align": {
         "name": "Text Alignment",
-        "tooltip": "Horizontal alignment of the title text inside the bar.",
+        "tooltip": "Horizontal alignment of the title text inside the bar: Left, Center or Right.",
         "options": {
           "left": "Left",
           "center": "Center",
@@ -105,7 +105,7 @@
       },
       "output_size": {
         "name": "Output Size",
-        "tooltip": "Scales the longest edge before drawing the title; Original Size keeps the input resolution.",
+        "tooltip": "Scale the image by its longest edge before drawing the title: \"Original\" keeps the size; \"1K/2K/4K\" scales the longest edge to 1024/2048/4096.",
         "options": {
           "original": "Original",
           "1k": "1K",
@@ -219,7 +219,7 @@
   },
   "LNMaskCrop": {
     "display_name": "LN-Mask Crop",
-    "description": "Crops the picture down to a mask-sized patch for inpainting and packs the position, mask and target size into a stitcher for LN-Stitcher to paste back. Dropdowns: Align Multiple rounds the crop size up to a multiple of 8/16/32/64 for inpainting models; larger multiples add more padding.",
+    "description": "Crops the picture down to a mask-sized patch for inpainting and packs the position, mask and target size into a stitcher for LN-Stitcher to paste back.",
     "inputs": {
       "image": {
         "name": "Image",
@@ -267,7 +267,7 @@
       },
       "align_multiple": {
         "name": "Align Multiple",
-        "tooltip": "Pads the output size up to this multiple; without resizing it crops slightly more instead of stretching."
+        "tooltip": "Pads the output size up to this multiple (8/16/32/64; larger multiples pad more); without resizing it crops slightly more instead of stretching."
       }
     },
     "outputs": {
@@ -287,7 +287,7 @@
   },
   "LNStitcher": {
     "display_name": "LN-Stitcher",
-    "description": "Pastes a repair by mask or whole crop rectangle, with independent edge blending. The original comes from the stitcher, or connect a background image to replace it. Dropdowns: Blend Mode Mask pastes back following the mask shape (outside the mask keeps the original), Bounding Box pastes back the whole crop rectangle.",
+    "description": "Pastes a repair by mask or whole crop rectangle, with independent edge blending. The original comes from the stitcher, or connect a background image to replace it.",
     "inputs": {
       "inpainted_image": {
         "name": "Inpainted Image",
@@ -319,7 +319,7 @@
       },
       "blend_mode": {
         "name": "Paste Mode",
-        "tooltip": "Both modes use stored coordinates. Mask pastes by the mask; bounding box pastes the whole crop rectangle.",
+        "tooltip": "Paste-back mode (position always comes from the stitcher data): \"Mask\" pastes following the mask shape, keeping the original outside it; \"Bounding Box\" pastes the whole crop rectangle. With a replacement mask connected, Bounding Box mode also uses that mask to limit coverage.",
         "options": {
           "遮罩": "Mask",
           "边界框": "Bounding Box"
@@ -335,7 +335,7 @@
   },
   "LNGPTImage2": {
     "display_name": "LN-GPT Image 2",
-    "description": "Generates or edits GPT Image pictures through an OpenAI-compatible custom image service. Requests may consume credits. Dropdowns: Model selects the GPT Image model; Size Auto lets the service decide, a pixel size fixes the output size, Custom uses the custom width/height below (only on models that support custom dimensions; multiples of 16); Background Auto lets the model decide, Opaque forces a solid background, Transparent keeps the Alpha channel (model permitting); Quality runs Low to Max (higher is slower and costs more); Client Spoofing Auto enables spoofing only for known restricted domains, Force always, Off never.",
+    "description": "Generates or edits GPT Image pictures through an OpenAI-compatible custom image service. Requests may consume credits.",
     "inputs": {
       "prompt": {
         "name": "Prompt",
@@ -351,11 +351,11 @@
       },
       "model": {
         "name": "Model",
-        "tooltip": "Model used for image generation or editing."
+        "tooltip": "Choose the GPT Image model to call; the model determines available size and background options."
       },
       "size": {
         "name": "Size",
-        "tooltip": "Output size; Custom only works on models that support custom dimensions.",
+        "tooltip": "Output size: \"Auto\" lets the service decide; a specific pixel size is fixed; \"Custom\" uses the custom width/height below (only models with custom-size support; width/height must be multiples of 16).",
         "options": {
           "自动": "Auto",
           "自定义": "Custom"
@@ -371,7 +371,7 @@
       },
       "background": {
         "name": "Background",
-        "tooltip": "Auto, opaque or transparent background; availability depends on the model.",
+        "tooltip": "Output background: \"Auto\" lets the model decide; \"Opaque\" forces a solid background; \"Transparent\" keeps the alpha channel (when the model supports it).",
         "options": {
           "自动": "Auto",
           "不透明": "Opaque",
@@ -380,7 +380,7 @@
       },
       "quality": {
         "name": "Quality",
-        "tooltip": "Generation quality; higher quality usually costs more time and credits.",
+        "tooltip": "Generation quality from Low to Max (Low/Medium/High/XHigh/Max): higher usually means better detail but more time and quota.",
         "options": {
           "低": "Low",
           "中": "Medium",
@@ -442,7 +442,7 @@
   },
   "LNImageConcat": {
     "display_name": "LN-Image Concat",
-    "description": "Concatenates multiple images horizontally, vertically, or in a grid. The first image sets the size baseline: horizontal scales the rest to the first image's height, vertical to its width, grid fits each image centered in a first-image-sized cell. Grid Columns 0 computes columns automatically (square root of the image count, rounded up). Dropdowns: Layout chooses horizontal/vertical/grid; Crop Mode none is plain concatenation, the rest are two-image split modes (exactly two images; the second is cover-cropped to the first image's size first): Standard Crop joins the left half of the first image with the right half of the second into a continuous split (top/bottom halves when vertical), Left/Center/Right Crop place the same-position halves of both images side by side (Left = top, Right = bottom when vertical). Crop modes cannot combine with grid columns other than 1.",
+    "description": "Concatenates multiple images horizontally, vertically, or in a grid. The first image sets the size baseline: horizontal scales the rest to the first image's height, vertical to its width, grid fits each image centered in a first-image-sized cell. Grid Columns 0 computes columns automatically (square root of the image count, rounded up).",
     "inputs": {
       "images": {
         "name": "Images",
@@ -450,7 +450,7 @@
       },
       "layout": {
         "name": "Layout",
-        "tooltip": "Concatenation layout.",
+        "tooltip": "Arrangement: \"Horizontal\" side by side; \"Vertical\" stacked; \"Grid\" rows and columns per Grid Columns.",
         "options": {
           "横向": "Horizontal",
           "纵向": "Vertical",
@@ -459,7 +459,7 @@
       },
       "crop_mode": {
         "name": "Crop Mode",
-        "tooltip": "Crop concatenation requires exactly two images; not supported with grid columns other than 1.",
+        "tooltip": "Two-image split concatenation (exactly two images; the second is first scaled to cover the first image's size and center-cropped): \"none\" plain concatenation; \"Standard\" joins the first image's left half with the second's right half as one continuous split (top/bottom halves when vertical); \"Left/Center/Right\" place the same-position halves side by side (vertical: Left=top, Right=bottom). Not compatible with grid columns other than 1.",
         "options": {
           "标准裁切": "Standard Crop",
           "居左裁切": "Left Crop",
@@ -505,7 +505,7 @@
   },
   "LNOutpaintBoard": {
     "display_name": "LN-Outpaint Board",
-    "description": "Drag inside the node to edit the outpaint region: expand or crop each side, with ratio locking, a maximum output long edge and multiple alignment; outputs the expanded image, mask and whether outpainting exists. Dropdowns: Unit Percentage measures each side as a percentage of the corresponding image edge, Pixels measures in pixels; Multiple aligns output width/height to a multiple of the chosen value, 0 disables alignment; combined with the maximum long edge, both constraints hold (the aligned target never exceeds the cap).",
+    "description": "Drag inside the node to edit the outpaint region: expand or crop each side, with ratio locking, a maximum output long edge and multiple alignment; outputs the expanded image, mask and whether outpainting exists.",
     "inputs": {
       "image": {
         "name": "Image",
@@ -513,7 +513,7 @@
       },
       "unit": {
         "name": "Unit",
-        "tooltip": "Percentages are converted per axis (left/right use width, top/bottom use height), truncated to integers.",
+        "tooltip": "Unit for the four side values: \"Percent\" counts percent of the corresponding original edge (width for left/right, height for top/bottom), truncated; \"Pixels\" counts pixels.",
         "options": {
           "百分比": "Percentage",
           "像素": "Pixels"
@@ -541,7 +541,7 @@
       },
       "multiple": {
         "name": "Multiple",
-        "tooltip": "Aligns the output to this multiple. Single-axis outpaint scales the whole image; dual-axis outpaint only adds/removes padding color and never touches the source."
+        "tooltip": "Aligns the output to this multiple. Single-axis outpaint scales the whole image; dual-axis outpaint only adds/removes padding color and never touches the source. 0 disables alignment; combined with Max Output Edge both constraints hold (the aligned size never exceeds the edge cap)."
       },
       "color": {
         "name": "Padding Color",
@@ -629,7 +629,7 @@
   },
   "LNTextAdder": {
     "display_name": "LN-Text Adder",
-    "description": "Renders text onto an image with adjustable font, size, spacing, position, max width, alignment and outline. The Font dropdown lists only font files in the plugin fonts/ folder; add fonts there and restart ComfyUI to use them. System fonts are not read. Dropdowns: Font picks from the plugin fonts/ folder only; Alignment left/center/right aligns text within the Max Width region (or the text block itself when Max Width is 0).",
+    "description": "Renders text onto an image with adjustable font, size, spacing, position, max width, alignment and outline. The Font dropdown lists only font files in the plugin fonts/ folder; add fonts there and restart ComfyUI to use them. System fonts are not read.",
     "inputs": {
       "image": {
         "name": "Image",
@@ -669,7 +669,7 @@
       },
       "align": {
         "name": "Alignment",
-        "tooltip": "center/right align within the Max Width region; with Max Width 0 they align within the text block itself.",
+        "tooltip": "Alignment within the Max Width area: left, center or right; with Max Width 0 the text block's own width is used.",
         "options": {
           "left": "Left",
           "center": "Center",
@@ -698,7 +698,7 @@
   },
   "LNFaceRectify": {
     "display_name": "LN-Face Rectify",
-    "description": "Detects a face and straightens the whole image: searches 0°/90°/180°/270° for the face orientation first (sideways and upside-down photos are uprighted too), then rotates precisely by the eye-line angle until the eyes are level. Frames without a detectable face pass through unchanged. Requires the dlib library (pip install dlib-bin). Dropdowns: Rotation Center \"Face Center\" rotates around the eye midpoint so the face stays in place, \"Image Center\" rotates around the frame center so composition stays put; Edge Handling \"Inscribed Crop\" cuts away the smeared triangles rotation exposes (exact inscribed rectangle), \"Edge Replicate\" keeps the original size and stretches edge pixels into the triangles, \"Expand Canvas\" grows the canvas to keep the whole picture; Face Selection \"Largest Face\" sets the angle from the biggest face, \"Nearest Center\" from the face closest to the frame center.",
+    "description": "Detects a face and straightens the whole image: searches 0°/90°/180°/270° for the face orientation first (sideways and upside-down photos are uprighted too), then rotates precisely by the eye-line angle until the eyes are level. Frames without a detectable face pass through unchanged. Requires the dlib library (pip install dlib-bin).",
     "inputs": {
       "image": {
         "name": "Image",
@@ -747,7 +747,7 @@
   },
   "LNFaceAlign": {
     "display_name": "LN-Face Align",
-    "description": "Aligns the face in a target image to the face in a reference image (or to a standard face template) in position, size and angle: a weighted least-squares similarity transform (scale + rotation + translation) from the two eyes and nose tip — eyes weighted higher so the eye line stays level and eye positions stay accurate — applied with anti-aliased resampling, never mirroring the face. With a reference image the output takes the reference size and the faces coincide; without one it outputs a square template-aligned image (ID photos, face-swap preprocessing). Frames without a detectable face are not transformed, only fitted to the output size. Requires the dlib library (pip install dlib-bin). Dropdowns: Face Selection \"Largest Face\" aligns the biggest face, \"Nearest Center\" the face closest to the frame center (applied to both target and reference); Fill Mode \"Edge Replicate\" stretches edge pixels into exposed areas, \"Border Color\" fills with the target image's average border color, \"Custom Color\" uses the custom fill color below.",
+    "description": "Aligns the face in a target image to the face in a reference image (or to a standard face template) in position, size and angle: a weighted least-squares similarity transform (scale + rotation + translation) from the two eyes and nose tip — eyes weighted higher so the eye line stays level and eye positions stay accurate — applied with anti-aliased resampling, never mirroring the face. With a reference image the output takes the reference size and the faces coincide; without one it outputs a square template-aligned image (ID photos, face-swap preprocessing). Frames without a detectable face are not transformed, only fitted to the output size. Requires the dlib library (pip install dlib-bin).",
     "inputs": {
       "image": {
         "name": "Target Image",

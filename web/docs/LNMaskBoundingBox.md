@@ -10,10 +10,10 @@ This node is a ComfyUI V3 port of the `🔧 Mask Bounding Box` node from
 
 | Input | Type | Default | Description |
 | --- | --- | --- | --- |
-| `Image` | IMAGE | – | **Required.** The picture cropped together with the mask. |
-| `Padding` | INT | `0` | Extra pixels kept around the non-zero region (`0`–`4096`). |
-| `Blur Radius` | INT | `0` | Gaussian blur applied before the box is computed (`0`–`256`). |
-| `Mask` | MASK | – | **Required.** Mask used to compute the bounding box. Accepts `[H,W]` and `[B,H,W]`. |
+| `Image` | IMAGE | – | **Required**. Image cropped together with the mask; connect the picture that matches the mask. |
+| `Padding` | INT | `0` | **Required**. Extra pixels kept around the non-zero region; automatically clamped to the image bounds. |
+| `Blur Radius` | INT | `0` | **Required**. Gaussian blur applied to the mask before the bounding box is computed; 0 disables it and 1 is a 1x1 kernel (no change). Blurring spreads non-zero pixels outwards, so the box grows slightly. |
+| `Mask` | MASK | – | **Required**. Mask used to compute the bounding box; accepts [H,W] and [B,H,W]. The whole batch shares one crop region. |
 
 ## Outputs (top to bottom)
 

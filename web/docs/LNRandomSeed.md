@@ -6,7 +6,7 @@ Recreates the rgthree Seed node: randomize every queue, fixed random, or previou
 
 | Input | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `Seed` | INT | `0` | -1 randomize every queue; -2 previous +1; -3 previous -1; other negatives map by modulo; non-negative stays fixed. **Required.** |
+| `Seed` | INT | `0` | **Required**. -1 randomizes every queue; -2 uses the previous queued value +1; -3 uses it -1; other negatives are mapped into the non-negative range by modulo; non-negative values stay fixed. |
 
 ## Outputs
 

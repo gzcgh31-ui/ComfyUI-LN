@@ -128,19 +128,38 @@ class ProjectStructureTests(unittest.TestCase):
         self.assertIn('io.Image.Output("IMAGE", display_name="图片")', source)
         self.assertIn('extra_dict={"suffix": "%"}', source)
 
-    def test_combo_nodes_document_dropdown_options(self):
-        # 每个带下拉选项的节点都要在节点说明里写清各选项含义。
-        for module in (
-            "gpt_image",
-            "image_concat",
-            "image_title",
-            "mask_crop",
-            "outpaint_board",
-            "stitcher",
-            "text_adder",
-        ):
-            source = (ROOT / "nodes" / f"{module}.py").read_text(encoding="utf-8")
-            self.assertIn("下拉说明", source, module)
+    def test_combo_inputs_document_options_in_tooltips(self):
+        # 下拉选项说明放在各输入自己的悬浮提示（tooltip）里，
+        # 不再堆在节点说明中：每个 Combo 输入必须带非空 tooltip，
+        # 且节点源码不得再出现「下拉说明」段落。
+        import ast
+
+        def _is_nonempty_string(node):
+            if isinstance(node, ast.Constant):
+                return isinstance(node.value, str) and bool(node.value.strip())
+            if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+                return _is_nonempty_string(node.left) and _is_nonempty_string(node.right)
+            return False
+
+        for path in sorted((ROOT / "nodes").glob("*.py")):
+            source = path.read_text(encoding="utf-8")
+            self.assertNotIn("下拉说明", source, path.name)
+            tree = ast.parse(source)
+            for node in ast.walk(tree):
+                if not isinstance(node, ast.Call):
+                    continue
+                func = node.func
+                if (
+                    isinstance(func, ast.Attribute)
+                    and func.attr == "Input"
+                    and isinstance(func.value, ast.Attribute)
+                    and func.value.attr == "Combo"
+                ):
+                    tooltips = [kw.value for kw in node.keywords if kw.arg == "tooltip"]
+                    self.assertTrue(
+                        tooltips and _is_nonempty_string(tooltips[0]),
+                        f"{path.name}: Combo 输入缺少 tooltip 说明",
+                    )
 
     def test_image_concat_frontend_moves_autogrow_slots_first(self):
         source = (ROOT / "web" / "image_concat.js").read_text(encoding="utf-8")

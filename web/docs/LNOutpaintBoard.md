@@ -1,6 +1,6 @@
 # LN-Outpaint Board
 
-Drag inside the node to edit the outpaint region: expand or crop each side, with ratio locking, a maximum output long edge and multiple alignment; outputs the expanded image, mask and whether outpainting exists. Dropdowns: Unit Percentage measures each side as a percentage of the corresponding image edge, Pixels measures in pixels; Multiple aligns output width/height to a multiple of the chosen value, 0 disables alignment; combined with the maximum long edge, both constraints hold (the aligned target never exceeds the cap).
+Drag inside the node to edit the outpaint region: expand or crop each side, with ratio locking, a maximum output long edge and multiple alignment; outputs the expanded image, mask and whether outpainting exists.
 get the padded image and the matching mask. The board also locks an output aspect ratio,
 limits the longest side, and aligns the result to a multiple of 8/16/32/64.
 
@@ -12,14 +12,14 @@ number widgets are available.
 
 | Input | Type | Default | Description |
 | --- | --- | --- | --- |
-| `Image` | IMAGE | – | **Required.** Source picture, batches supported. |
-| `Unit` | COMBO | `Percentage` | Percentage is relative to the axis length (width for left/right, height for top/bottom) and truncates. `Pixels` uses the raw widget value. |
+| `Image` | IMAGE | – | **Required**. Picture to outpaint. The editor reads the upstream image for a live preview. |
+| `Unit` | COMBO | `Percentage` | **Required**. Unit for the four side values: "Percent" counts percent of the corresponding original edge (width for left/right, height for top/bottom), truncated; "Pixels" counts pixels. |
 | `Left` / `Right` / `Top` / `Bottom` | INT | `0` | Positive expands, negative crops; range −3000–3000. |
 | `Max Long Side` | INT | `0` | Upper bound for the longest output side, `0` disables it. Only scales down. |
-| `Multiple` | COMBO | `0` | `0` off; `8` / `16` / `32` / `64` aligns the output to that multiple. |
+| `Multiple` | COMBO | `0` | **Required**. Aligns the output to this multiple. Single-axis outpaint scales the whole image; dual-axis outpaint only adds/removes padding color and never touches the source. 0 disables alignment; combined with Max Output Edge both constraints hold (the aligned size never exceeds the edge cap). |
 | `Outpaint Color` | COLOR | `#808080` | Fill color for expanded areas. `#RRGGBBAA` also writes the alpha channel. |
-| `Mask` | MASK | – | Optional. Fills the source region with the outpaint color wherever the mask is set, and becomes the source part of the output mask. |
-| `Layout Data` | STRING | – | Hidden, maintained by the board. Do not edit by hand. |
+| `Mask` | MASK | – | Optional. When connected, source areas are filled with the padding color according to the mask, which also becomes the source part of the output mask. |
+| `Layout Data` | STRING | – | **Required**. Exact pixel layout maintained by the editor; no manual editing needed. |
 
 ## Outputs (top to bottom)
 

@@ -662,8 +662,6 @@ class LNTextAdder(io.ComfyNode):
             description=(
                 "把文字渲染到图像上，可调字体、字号、字间距、坐标、最大宽度、对齐方式与描边。\n"
                 "字体下拉只列出插件 fonts/ 文件夹中的字体文件，把字体放进该文件夹后重启 ComfyUI 即可选择，不读取系统字体。"
-                "下拉说明：字体只从插件 fonts/ 文件夹中选择（文件夹里有什么字体就列什么）；对齐方式 left/center/right 为文字在最大宽度区域内的左/中/右对齐"
-                "（最大宽度为 0 时按文字块自身宽度对齐）。"
             ),
             search_aliases=["TextAdder", "文字添加", "文字渲染", "Text Render", "字幕", "水印"],
             inputs=[
@@ -751,7 +749,7 @@ class LNTextAdder(io.ComfyNode):
                     display_name="对齐方式",
                     options=["left", "center", "right"],
                     default="left",
-                    tooltip="center / right 相对“最大宽度”区域对齐；最大宽度为 0 时按文字块自身宽度对齐。",
+                    tooltip="文字在最大宽度区域内的对齐：left 靠左、center 居中、right 靠右；最大宽度为 0 时按文字块自身宽度对齐。",
                 ),
                 io.Color.Input(
                     "color",

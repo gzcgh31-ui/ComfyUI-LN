@@ -1,17 +1,17 @@
 # LN-Face Align
 
-Aligns the face in a target image to the face in a reference image (or to a standard face template) in position, size and angle: a weighted least-squares similarity transform (scale + rotation + translation) from the two eyes and nose tip — eyes weighted higher so the eye line stays level and eye positions stay accurate — applied with anti-aliased resampling, never mirroring the face. With a reference image the output takes the reference size and the faces coincide; without one it outputs a square template-aligned image (ID photos, face-swap preprocessing). Frames without a detectable face are not transformed, only fitted to the output size. Requires the dlib library (pip install dlib-bin). Dropdowns: Face Selection "Largest Face" aligns the biggest face, "Nearest Center" the face closest to the frame center (applied to both target and reference); Fill Mode "Edge Replicate" stretches edge pixels into exposed areas, "Border Color" fills with the target image's average border color, "Custom Color" uses the custom fill color below.
+Aligns the face in a target image to the face in a reference image (or to a standard face template) in position, size and angle: a weighted least-squares similarity transform (scale + rotation + translation) from the two eyes and nose tip — eyes weighted higher so the eye line stays level and eye positions stay accurate — applied with anti-aliased resampling, never mirroring the face. With a reference image the output takes the reference size and the faces coincide; without one it outputs a square template-aligned image (ID photos, face-swap preprocessing). Frames without a detectable face are not transformed, only fitted to the output size. Requires the dlib library (pip install dlib-bin).
 
 ## Inputs (top to bottom)
 
 | Input | Type | Default | Description |
 | --- | --- | --- | --- |
-| `Target Image` | IMAGE | – | The picture whose face should be aligned; batches are aligned frame by frame. |
+| `Target Image` | IMAGE | – | **Required**. The picture whose face should be aligned; batches are aligned frame by frame. |
 | `Reference Image` | IMAGE (optional) | – | Alignment target: output size and face position/size/angle match the reference. Only the first frame is used. Leave empty for template alignment. |
-| `Align Size` | INT | 512 | Output square side in pixels when no reference is connected; ignored when a reference is connected. |
-| `Face Selection` | COMBO | Largest Face | With several faces, which one to align: Largest Face takes the biggest; Nearest Center takes the face whose center is closest to the frame center. Applies to target and reference. |
-| `Fill Mode` | COMBO | Edge Replicate | How exposed areas are filled: Edge Replicate stretches edge pixels; Border Color uses the target image's average border color; Custom Color uses the color below. |
-| `Custom Fill Color` | STRING | `#000000` | Color in #RRGGBB format; only used when Fill Mode is Custom Color. |
+| `Align Size` | INT | 512 | **Required**. Output square side in pixels when no reference is connected; ignored when a reference is connected. |
+| `Face Selection` | COMBO | Largest Face | **Required**. With several faces, which one to align: Largest Face takes the biggest; Nearest Center takes the face whose center is closest to the frame center. Applies to target and reference. |
+| `Fill Mode` | COMBO | Edge Replicate | **Required**. How exposed areas are filled: Edge Replicate stretches edge pixels; Border Color uses the target image's average border color; Custom Color uses the color below. |
+| `Custom Fill Color` | STRING | `#000000` | **Required**. Color in #RRGGBB format; only used when Fill Mode is Custom Color. |
 
 ## Outputs (top to bottom)
 

@@ -1,6 +1,6 @@
 # LN-Stitcher
 
-Pastes a repair by mask or whole crop rectangle, with independent edge blending. The original comes from the stitcher, or connect a background image to replace it. Dropdowns: Blend Mode Mask pastes back following the mask shape (outside the mask keeps the original), Bounding Box pastes back the whole crop rectangle.
+Pastes a repair by mask or whole crop rectangle, with independent edge blending. The original comes from the stitcher, or connect a background image to replace it.
 
 ## Paste modes
 

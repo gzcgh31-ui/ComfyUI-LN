@@ -6,11 +6,11 @@ Estimates the dominant solid background color from the image borders and removes
 
 | Input | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `Image` | IMAGE | – | RGB, RGBA, grayscale or batch; each image detects its own background. **Required.** |
-| `Color Threshold` | FLOAT | `0.1` | Mean per-channel difference, normalized 0-1. **Required.** |
-| `Edge Sample Density` | INT | `30` | Smaller samples the border more densely. **Required.** |
-| `Expand Removal` | INT | `0` | Expands the removed region by this many pixels. **Required.** |
-| `Blur Radius` | FLOAT | `0.5` | 0 = hard edge; above 0 feathers symmetrically with decontamination. **Required.** |
+| `Image` | IMAGE | – | **Required**. Input image; supports RGB, RGBA, grayscale and batches, each image detects its own background color. |
+| `Color Threshold` | FLOAT | `0.1` | **Required**. Normalized by mean per-channel color difference (0-1 maps to a mean difference of 0-255); at maximum any color can be removed. |
+| `Edge Sample Density` | INT | `30` | **Required**. Smaller values sample the border more densely for background estimation. |
+| `Expand Removal` | INT | `0` | **Required**. Expands the removed region by this many pixels. |
+| `Blur Radius` | FLOAT | `0.5` | **Required**. 0 keeps hard edges; above 0 feathers symmetrically. Semi-transparent edges are decontaminated against the background color. |
 
 ## Outputs
 

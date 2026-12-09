@@ -575,9 +575,6 @@ class LNImageTitle(io.ComfyNode):
             description=(
                 "为图片顶部或底部添加外置标题栏，或把标题叠加在图片内部；"
                 "批次图片可用逐行文本设置独立标题。"
-                "下拉说明：标题位置「图外顶部/图外底部」在图片外扩展色条（输出变高）、「图内顶部/图内底部」把色条叠在图片内部、"
-                "「居中」色条位于图片中央；标题对齐为文字在色条内的左/中/右对齐；图像尺寸在绘制前按最长边缩放："
-                "「原始尺寸」不缩放、「1K/2K/4K」缩放到对应最长边。"
             ),
             search_aliases=[
                 "图片标题",
@@ -605,7 +602,7 @@ class LNImageTitle(io.ComfyNode):
                     display_name="标题位置",
                     options=LNTitlePosition,
                     default=LNTitlePosition.INSIDE_BOTTOM,
-                    tooltip="图外位置会增加输出高度，图内位置覆盖图片边缘且不改变尺寸。",
+                    tooltip="标题色条位置：「图外顶部/图外底部」在图片外扩展色条（输出变高）；「图内顶部/图内底部」色条叠在图片内部（尺寸不变）；「居中」色条位于图片中央。",
                 ),
                 io.Color.Input(
                     "title_bar_color",
@@ -664,13 +661,14 @@ class LNImageTitle(io.ComfyNode):
                     display_name="标题对齐",
                     options=LNTitleAlign,
                     default=LNTitleAlign.CENTER,
+                    tooltip="标题文字在色条内的水平对齐：居左、居中或居右。",
                 ),
                 io.Combo.Input(
                     "output_size",
                     display_name="图像尺寸",
                     options=LNOutputSize,
                     default=LNOutputSize.ORIGINAL,
-                    tooltip="绘制标题前按最长边缩放图片；原始尺寸表示不缩放。",
+                    tooltip="绘制标题前按最长边缩放图片：「原始尺寸」不缩放；「1K/2K/4K」把最长边缩放到 1024/2048/4096。",
                 ),
             ],
             outputs=[io.Image.Output("IMAGE", display_name="图片")],

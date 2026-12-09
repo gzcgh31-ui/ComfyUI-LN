@@ -6,8 +6,8 @@ Drag the divider inside the node to compare two images at the same position.
 
 | Input | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `Image A` | IMAGE | – | Left side of the divider; first batch image only. **Required.** |
-| `Image B` | IMAGE | – | Right side of the divider; first batch image only. Scaled and padded to image A without cropping. **Required.** |
+| `Image A` | IMAGE | – | **Required**. Image shown on the left of the divider; only the first image of a batch is compared. |
+| `Image B` | IMAGE | – | **Required**. Image shown on the right of the divider; only the first image of a batch is compared. Different sizes are scaled and centered with padding to match image A, without cropping. |
 
 ## Notes
 

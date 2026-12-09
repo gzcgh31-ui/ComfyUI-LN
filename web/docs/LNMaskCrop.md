@@ -1,6 +1,6 @@
 # LN-Mask Crop
 
-Crops the picture down to a mask-sized patch for inpainting and packs the position, mask and target size into a stitcher for LN-Stitcher to paste back. Dropdowns: Align Multiple rounds the crop size up to a multiple of 8/16/32/64 for inpainting models; larger multiples add more padding.
+Crops the picture down to a mask-sized patch for inpainting and packs the position, mask and target size into a stitcher for LN-Stitcher to paste back.
 paste it back into a stitcher for LN-Stitcher.
 
 ```

@@ -9,11 +9,11 @@ extended with an upper bound, batch handling and pass-through outputs.
 
 | Input | Type | Default | Description |
 | --- | --- | --- | --- |
-| `Mask` | MASK | – | **Required.** The mask to measure. Accepts `[H,W]` and `[B,H,W]`. |
-| `Min Percent` | FLOAT | `10.0` | Under this percentage the mask counts as *too small* (`0`–`100`). |
-| `Max Percent` | FLOAT | `100.0` | Over this percentage the mask counts as *too big* (`0`–`100`). |
-| `Whole Batch` | BOOLEAN | off | Off: measure every frame on its own. On: merge the batch into one measurement. |
-| `Image` | IMAGE | – | Optional. When connected, the image size is the denominator and the image is passed through. |
+| `Mask` | MASK | – | **Required**. Mask to measure; accepts [H,W] and [B,H,W]. Non-zero pixels count as masked, and the percentage is non-zero pixels / frame pixels * 100. |
+| `Min Percent` | FLOAT | `10.0` | **Required**. A smaller percentage means the mask is too small; 0 only flags completely blank masks. |
+| `Max Percent` | FLOAT | `100.0` | **Required**. A larger percentage means the mask is too big; keep 100 to leave the upper bound unrestricted. |
+| `Whole Batch` | BOOLEAN | off | **Required**. Disabled: every mask is measured on its own and the percentage is returned per frame. Enabled: the whole batch is merged into one measurement. |
+| `Image` | IMAGE | – | Optional. When connected, the image size is used as the denominator and the image is passed through; otherwise the mask size is used. |
 
 ## Outputs (top to bottom)
 

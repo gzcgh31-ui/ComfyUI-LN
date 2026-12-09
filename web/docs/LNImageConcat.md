@@ -1,17 +1,17 @@
 # LN-Image Concat
 
-Concatenates multiple images horizontally, vertically, or in a grid. The first image sets the size baseline: horizontal scales the rest to the first image's height, vertical to its width, grid fits each image centered in a first-image-sized cell. Grid Columns 0 computes columns automatically (square root of the image count, rounded up). Dropdowns: Layout chooses horizontal/vertical/grid; Crop Mode none is plain concatenation, the rest are two-image split modes (exactly two images; the second is cover-cropped to the first image's size first): Standard Crop joins the left half of the first image with the right half of the second into a continuous split (top/bottom halves when vertical), Left/Center/Right Crop place the same-position halves of both images side by side (Left = top, Right = bottom when vertical). Crop modes cannot combine with grid columns other than 1.
+Concatenates multiple images horizontally, vertically, or in a grid. The first image sets the size baseline: horizontal scales the rest to the first image's height, vertical to its width, grid fits each image centered in a first-image-sized cell. Grid Columns 0 computes columns automatically (square root of the image count, rounded up).
 
 ## Inputs
 
 | Input | Type | Default | Notes |
 | --- | --- | --- | --- |
-| `Images` | IMAGE (dynamic) | – | Images to concatenate; transparency is composited onto the background color. **Required.** |
-| `Layout` | COMBO | `横向` | Horizontal, vertical or grid. **Required.** |
-| `Crop Mode` | COMBO | `none` | Crop concatenation needs exactly two images; not with grid columns other than 1. **Required.** |
-| `Grid Columns` | INT | `0` | Grid column count; 0 = automatic. **Required.** |
-| `Margin / Spacing` | INT | `4` | Outer margin and spacing in pixels. **Required.** |
-| `Background Color` | COLOR | `#2563EB` | Canvas background; also composites transparent pixels. **Required.** |
+| `Images` | IMAGE (dynamic) | – | **Required**. Images to concatenate; images with transparency are composited onto the background color first. |
+| `Layout` | COMBO | `横向` | **Required**. Arrangement: "Horizontal" side by side; "Vertical" stacked; "Grid" rows and columns per Grid Columns. |
+| `Crop Mode` | COMBO | `none` | **Required**. Two-image split concatenation (exactly two images; the second is first scaled to cover the first image's size and center-cropped): "none" plain concatenation; "Standard" joins the first image's left half with the second's right half as one continuous split (top/bottom halves when vertical); "Left/Center/Right" place the same-position halves side by side (vertical: Left=top, Right=bottom). Not compatible with grid columns other than 1. |
+| `Grid Columns` | INT | `0` | **Required**. Grid layout only; 0 computes columns automatically. |
+| `Margin / Spacing` | INT | `4` | **Required**. Outer margin and spacing between images, in pixels. |
+| `Background Color` | COLOR | `#2563EB` | **Required**. Canvas background color; also used to composite transparent pixels. |
 
 ## Outputs
 
