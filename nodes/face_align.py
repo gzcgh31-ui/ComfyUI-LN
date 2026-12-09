@@ -18,27 +18,40 @@ TEMPLATE_POINTS = (
     (56.0252 / 112.0, 71.7366 / 112.0),
 )
 
+# 关键点拟合权重（左眼、右眼、鼻尖）：双眼权重更高，保证眼线水平与
+# 眼位准确；鼻尖偏离中线是正常解剖差异，等权拟合会把眼睛带歪。
+POINT_WEIGHTS = (5.0, 5.0, 1.0)
+
 
 def similarity_transform(
-    src_points: np.ndarray, dst_points: np.ndarray
+    src_points: np.ndarray,
+    dst_points: np.ndarray,
+    weights: np.ndarray | None = None,
 ) -> tuple[np.ndarray, np.ndarray, float, float]:
-    """最小二乘相似变换（Umeyama）：返回 (2x2 矩阵, 平移, 缩放, 旋转角)。
+    """加权最小二乘相似变换（Umeyama）：返回 (2x2 矩阵, 平移, 缩放, 旋转角)。
 
     旋转角为屏幕逆时针方向的度数；变换保证是真旋转（行列式为正），
-    不会把人脸镜像翻转。
+    不会把人脸镜像翻转。weights 为每对点的权重，None 表示等权。
     """
     src = np.asarray(src_points, dtype=np.float64)
     dst = np.asarray(dst_points, dtype=np.float64)
     if src.shape != dst.shape or src.ndim != 2 or src.shape[1] != 2 or src.shape[0] < 2:
         raise ValueError("相似变换需要至少 2 对二维点")
-    src_center = src.mean(axis=0)
-    dst_center = dst.mean(axis=0)
+    if weights is None:
+        w = np.full(src.shape[0], 1.0 / src.shape[0])
+    else:
+        w = np.asarray(weights, dtype=np.float64)
+        if w.shape != (src.shape[0],) or np.any(w < 0) or float(w.sum()) <= 0:
+            raise ValueError("权重必须是与关键点数量一致的非负数且总和大于 0")
+        w = w / w.sum()
+    src_center = (src * w[:, None]).sum(axis=0)
+    dst_center = (dst * w[:, None]).sum(axis=0)
     src_centered = src - src_center
     dst_centered = dst - dst_center
-    variance = float((src_centered**2).sum() / src.shape[0])
+    variance = float((w * (src_centered**2).sum(axis=1)).sum())
     if variance < 1e-9:
         raise ValueError("源关键点退化（重合或共线过近），无法计算相似变换")
-    covariance = dst_centered.T @ src_centered / src.shape[0]
+    covariance = (dst_centered * w[:, None]).T @ src_centered
     u, singular, vt = np.linalg.svd(covariance)
     sign = float(np.sign(np.linalg.det(u @ vt)))
     if sign == 0:
@@ -107,7 +120,9 @@ def align_frame(
         src_points = _landmark_points(face)
         eye_distance = float(np.linalg.norm(src_points[1] - src_points[0]))
         if eye_distance >= 1.0:
-            matrix, offset, scale, angle = similarity_transform(src_points, dst_points)
+            matrix, offset, scale, angle = similarity_transform(
+                src_points, dst_points, weights=np.array(POINT_WEIGHTS)
+            )
             if fill_mode == "边缘复制":
                 result = warp_affine(image, matrix, offset, out_height, out_width)
             elif fill_mode == "边框颜色":
@@ -143,8 +158,9 @@ class LNFaceAlign(io.ComfyNode):
             category="LN/图像",
             description=(
                 "把目标图的人脸对齐到参考图人脸（或标准脸模板）的位置、大小与角度："
-                "用双眼与鼻尖三个关键点求最小二乘相似变换（缩放+旋转+平移），一次重采样完成，"
-                "不会镜像翻转人脸。连了参考图时输出为参考图尺寸、脸与参考脸重合；"
+                "用双眼与鼻尖三个关键点求加权最小二乘相似变换（缩放+旋转+平移），双眼权重更高，"
+                "保证眼线水平、眼位准确，鼻尖的正常解剖偏移不会把眼睛带歪；变换经抗锯齿重采样完成，"
+                "缩小时边缘不锯齿，也不会镜像翻转人脸。连了参考图时输出为参考图尺寸、脸与参考脸重合；"
                 "不连参考图时按标准脸模板输出正方形对齐图（适合证件照、换脸预处理）。"
                 "目标图检不出人脸时不做变换、只适配输出尺寸。需要 dlib 库（pip install dlib-bin）。"
                 "下拉说明：人脸选择「最大人脸」用面积最大的人脸对齐，「最靠中心」用离画面中心最近的人脸"

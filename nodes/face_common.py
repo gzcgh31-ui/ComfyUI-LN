@@ -60,6 +60,7 @@ class FaceLandmarks(NamedTuple):
     left_eye: tuple[float, float]
     right_eye: tuple[float, float]
     nose: tuple[float, float]
+    box: tuple[float, float, float, float] | None = None
 
 
 _detector_lock = threading.Lock()
@@ -106,6 +107,7 @@ def run_detector(gray_u8: np.ndarray, upsample: int) -> list[FaceLandmarks]:
                 left_eye=left,
                 right_eye=right,
                 nose=points[4],
+                box=(float(rect.left()), float(rect.top()), float(rect.right()), float(rect.bottom())),
             )
         )
     return faces
@@ -146,6 +148,79 @@ def rotate_point_cw(point: tuple[float, float], shape: tuple[int, int]) -> tuple
     return (height - 1) - y, x
 
 
+def _refine_landmarks(gray_u8: np.ndarray, face: FaceLandmarks) -> FaceLandmarks:
+    """在人脸局部放大图上重检关键点，提高定位精度。
+
+    dlib 关键点精度受检测框影响：把人脸区域裁出并放大到约 384px 后
+    重新检测+定位，再映射回原坐标，能明显减小关键点抖动。任何失败
+    （裁剪区检不出脸、结果异常）都原样返回首次结果，绝不让精修
+    把已检出的脸弄丢。
+    """
+    try:
+        height, width = gray_u8.shape
+        if face.box is not None:
+            box_w = max(face.box[2] - face.box[0], 1.0)
+            box_h = max(face.box[3] - face.box[1], 1.0)
+        else:
+            box_w = box_h = max(math.sqrt(max(face.area, 1.0)), 1.0)
+        side = max(box_w, box_h)
+        crop_size = side * 2.2
+        cx, cy = face.center
+        x0 = int(max(0, round(cx - crop_size / 2.0)))
+        y0 = int(max(0, round(cy - crop_size / 2.0)))
+        x1 = int(min(width, round(cx + crop_size / 2.0)))
+        y1 = int(min(height, round(cy + crop_size / 2.0)))
+        if x1 - x0 < 32 or y1 - y0 < 32:
+            return face
+        crop = gray_u8[y0:y1, x0:x1]
+        scale = 1.0
+        target = 384
+        longest = max(crop.shape)
+        if longest < target:
+            scale = target / float(longest)
+            crop = np.clip(
+                ndimage.zoom(crop.astype(np.float32), scale, order=1), 0.0, 255.0
+            ).astype(np.uint8)
+        faces = run_detector(np.ascontiguousarray(crop), 0)
+        if not faces:
+            return face
+        expect = ((cx - x0) * scale, (cy - y0) * scale)
+        refined = min(
+            faces,
+            key=lambda f: (f.center[0] - expect[0]) ** 2 + (f.center[1] - expect[1]) ** 2,
+        )
+
+        def back(point: tuple[float, float]) -> tuple[float, float]:
+            return (x0 + point[0] / scale, y0 + point[1] / scale)
+
+        eyes = sorted([back(refined.left_eye), back(refined.right_eye)], key=lambda p: p[0])
+        center = back(refined.center)
+        eye_distance_new = math.dist(eyes[0], eyes[1])
+        eye_distance_old = math.dist(face.left_eye, face.right_eye)
+        if eye_distance_old < 1.0 or not (0.6 <= eye_distance_new / eye_distance_old <= 1.67):
+            return face
+        if math.dist(center, face.center) > side * 0.6:
+            return face
+        box = None
+        if refined.box is not None:
+            box = (
+                x0 + refined.box[0] / scale,
+                y0 + refined.box[1] / scale,
+                x0 + refined.box[2] / scale,
+                y0 + refined.box[3] / scale,
+            )
+        return FaceLandmarks(
+            area=refined.area / (scale * scale),
+            center=center,
+            left_eye=eyes[0],
+            right_eye=eyes[1],
+            nose=back(refined.nose),
+            box=box,
+        )
+    except Exception:  # noqa: BLE001 - 精修失败时回退到首次检测结果
+        return face
+
+
 def detect_oriented(
     gray_u8: np.ndarray, select_mode: str
 ) -> tuple[int, FaceLandmarks, float] | None:
@@ -154,6 +229,7 @@ def detect_oriented(
     先查 0°：正立即采用（绝大多数照片在此命中，省三次检测）；
     否则比较 90°/180°/270°，正立优先、倾角绝对值最小、转角最小。
     四个方向都检不出时再放大一倍重试（小脸）。
+    选定人脸后做一次局部放大精修，提高关键点精度。
     """
     for upsample in (0, 1):
         candidates: list[tuple[int, FaceLandmarks, float, bool]] = []
@@ -166,12 +242,15 @@ def detect_oriented(
             roll = roll_degrees(face)
             upright = is_upright(face)
             if quarter == 0 and upright:
-                return 0, face, roll
+                face = _refine_landmarks(np.ascontiguousarray(oriented), face)
+                return 0, face, roll_degrees(face)
             candidates.append((quarter, face, roll, upright))
         if candidates:
             candidates.sort(key=lambda c: (not c[3], abs(c[2]), c[0]))
-            quarter, face, roll, _ = candidates[0]
-            return quarter, face, roll
+            quarter, face, _, _ = candidates[0]
+            oriented = np.rot90(gray_u8, quarter) if quarter else gray_u8
+            face = _refine_landmarks(np.ascontiguousarray(oriented), face)
+            return quarter, face, roll_degrees(face)
     return None
 
 
@@ -226,6 +305,29 @@ def border_average_color(image: np.ndarray) -> tuple[float, float, float]:
     return float(mean[0]), float(mean[1]), float(mean[2])
 
 
+def _halve(image: np.ndarray, fill_mode: str, cvals: list[float]) -> np.ndarray:
+    """2x2 区域平均把图像缩小一半（抗锯齿预缩小的一步）。
+
+    奇数尺寸先补边到偶数：replicate 补边缘像素，constant 补填充色，
+    与后续变换的画外填充方式保持一致。
+    """
+    height, width = image.shape[:2]
+    pad_h, pad_w = height % 2, width % 2
+    if pad_h or pad_w:
+        if fill_mode == "constant":
+            padded = np.empty((height + pad_h, width + pad_w, image.shape[-1]), dtype=image.dtype)
+            for c, value in enumerate(cvals):
+                padded[..., c] = value
+            padded[:height, :width] = image
+            image = padded
+        else:
+            image = np.pad(image, ((0, pad_h), (0, pad_w), (0, 0)), mode="edge")
+    h2, w2 = image.shape[0] // 2, image.shape[1] // 2
+    return np.ascontiguousarray(
+        image.reshape(h2, 2, w2, 2, image.shape[-1]).mean(axis=(1, 3)).astype(np.float32)
+    )
+
+
 def warp_affine(
     image: np.ndarray,
     forward_matrix: np.ndarray,
@@ -241,18 +343,16 @@ def warp_affine(
     RGBA 先预乘 alpha 再变换、变换后除回，避免透明区颜色渗入边缘。
     fill_mode="replicate" 用边缘像素填充画外区域；"constant" 用 fill_color
     不透明填充（灰度图取其亮度）。
+
+    抗锯齿：点采样在缩小时会产生锯齿，因此先把源图按 2x2 区域平均
+    预缩小到接近输出尺度，再在 2-4 倍超采样网格上变换并区域平均
+    缩回，使每个输出像素都是其覆盖区域的平均值。
     """
     channels = image.shape[-1]
     work = image
     if channels in (2, 4):
         alpha = image[..., -1:]
         work = np.concatenate([image[..., :-1] * alpha, alpha], axis=-1)
-
-    inverse = np.linalg.inv(forward_matrix)
-    swap = np.array([[0.0, 1.0], [1.0, 0.0]])
-    matrix_yx = swap @ inverse @ swap
-    offset_xy = -inverse @ forward_offset
-    offset_yx = np.array([offset_xy[1], offset_xy[0]])
 
     if fill_mode == "constant":
         luminance = 0.299 * fill_color[0] + 0.587 * fill_color[1] + 0.114 * fill_color[2]
@@ -264,36 +364,76 @@ def warp_affine(
             cvals = list(fill_color)
         else:
             cvals = [*fill_color, 1.0]
-        warped = np.stack(
-            [
-                ndimage.affine_transform(
-                    work[..., c],
-                    matrix_yx,
-                    offset=offset_yx,
-                    output_shape=(out_height, out_width),
-                    order=3,
-                    mode="constant",
-                    cval=cvals[c],
+    else:
+        cvals = [0.0] * channels
+
+    matrix = np.asarray(forward_matrix, dtype=np.float64)
+    offset = np.asarray(forward_offset, dtype=np.float64)
+    scale = float(np.linalg.svd(matrix, compute_uv=False).min())
+    if scale < 1e-9:
+        raise ValueError("仿射变换矩阵退化（缩放为 0），无法重采样")
+
+    # 预缩小：p = 2p' + 0.5（2x2 块中心），同步修正矩阵与平移
+    while scale < 0.3 and min(work.shape[:2]) >= 4:
+        work = _halve(work, fill_mode, cvals)
+        offset = offset + matrix @ np.array([0.5, 0.5])
+        matrix = 2.0 * matrix
+        scale *= 2.0
+
+    supersample = 1
+    if scale < 1.6:
+        supersample = int(min(4, max(2, math.ceil(1.6 / scale))))
+    while supersample > 1 and (out_height * supersample) * (out_width * supersample) > 33_554_432:
+        supersample -= 1
+
+    if scale * supersample < 1.0:
+        sigma = 0.5 * math.sqrt(1.0 / (scale * supersample) ** 2 - 1.0)
+        blurred = np.empty_like(work)
+        for c in range(channels):
+            if fill_mode == "constant":
+                blurred[..., c] = ndimage.gaussian_filter(
+                    work[..., c], sigma, mode="constant", cval=cvals[c]
                 )
-                for c in range(channels)
-            ],
-            axis=-1,
+            else:
+                blurred[..., c] = ndimage.gaussian_filter(work[..., c], sigma, mode="nearest")
+        work = blurred
+
+    big_matrix = supersample * matrix
+    big_offset = supersample * offset + (supersample - 1) / 2.0
+    inverse = np.linalg.inv(big_matrix)
+    swap = np.array([[0.0, 1.0], [1.0, 0.0]])
+    matrix_yx = swap @ inverse @ swap
+    offset_xy = -inverse @ big_offset
+    offset_yx = np.array([offset_xy[1], offset_xy[0]])
+    big_height, big_width = out_height * supersample, out_width * supersample
+
+    warped_big = np.empty((big_height, big_width, channels), dtype=np.float32)
+    for c in range(channels):
+        if fill_mode == "constant":
+            warped_big[..., c] = ndimage.affine_transform(
+                work[..., c],
+                matrix_yx,
+                offset=offset_yx,
+                output_shape=(big_height, big_width),
+                order=3,
+                mode="constant",
+                cval=cvals[c],
+            )
+        else:
+            warped_big[..., c] = ndimage.affine_transform(
+                work[..., c],
+                matrix_yx,
+                offset=offset_yx,
+                output_shape=(big_height, big_width),
+                order=3,
+                mode="nearest",
+            )
+    if supersample > 1:
+        warped = warped_big.reshape(out_height, supersample, out_width, supersample, channels).mean(
+            axis=(1, 3)
         )
     else:
-        warped = np.stack(
-            [
-                ndimage.affine_transform(
-                    work[..., c],
-                    matrix_yx,
-                    offset=offset_yx,
-                    output_shape=(out_height, out_width),
-                    order=3,
-                    mode="nearest",
-                )
-                for c in range(channels)
-            ],
-            axis=-1,
-        )
+        warped = warped_big
 
     if channels in (2, 4):
         alpha = np.clip(warped[..., -1:], 0.0, 1.0)

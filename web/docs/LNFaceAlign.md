@@ -1,6 +1,6 @@
 # LN-Face Align
 
-Aligns the face in a target image to the face in a reference image (or to a standard face template) in position, size and angle: a least-squares similarity transform (scale + rotation + translation) from the two eyes and nose tip, applied in a single resampling pass, never mirroring the face. With a reference image the output takes the reference size and the faces coincide; without one it outputs a square template-aligned image (ID photos, face-swap preprocessing). Frames without a detectable face are not transformed, only fitted to the output size. Requires the dlib library (pip install dlib-bin). Dropdowns: Face Selection "Largest Face" aligns the biggest face, "Nearest Center" the face closest to the frame center (applied to both target and reference); Fill Mode "Edge Replicate" stretches edge pixels into exposed areas, "Border Color" fills with the target image's average border color, "Custom Color" uses the custom fill color below.
+Aligns the face in a target image to the face in a reference image (or to a standard face template) in position, size and angle: a weighted least-squares similarity transform (scale + rotation + translation) from the two eyes and nose tip — eyes weighted higher so the eye line stays level and eye positions stay accurate — applied with anti-aliased resampling, never mirroring the face. With a reference image the output takes the reference size and the faces coincide; without one it outputs a square template-aligned image (ID photos, face-swap preprocessing). Frames without a detectable face are not transformed, only fitted to the output size. Requires the dlib library (pip install dlib-bin). Dropdowns: Face Selection "Largest Face" aligns the biggest face, "Nearest Center" the face closest to the frame center (applied to both target and reference); Fill Mode "Edge Replicate" stretches edge pixels into exposed areas, "Border Color" fills with the target image's average border color, "Custom Color" uses the custom fill color below.
 
 ## Inputs (top to bottom)
 
@@ -23,7 +23,9 @@ Aligns the face in a target image to the face in a reference image (or to a stan
 
 ## Notes
 
-- The transform is a least-squares similarity from the eyes and nose tip, applied in one resampling pass — no area-ratio estimates and no chained resize/rotate steps, so placement is more accurate and quality loss smaller; the transform is always a true rotation, never a mirror flip.
+- The transform is a weighted least-squares similarity from the eyes and nose tip (eyes weighted higher), applied in one pass: a nose tip off the midline is normal anatomy, and the weighting keeps the eye line level and eye positions accurate instead of letting the nose tilt them; the transform is always a true rotation, never a mirror flip.
+- Resampling is anti-aliased (pre-downscale plus supersampled area averaging), so downscaling large photos to 512 keeps hair, glasses and image borders free of jagged edges.
+- Landmarks are refined: after detection the face region is re-detected on an upscaled crop, reducing detector-box jitter for steadier placement.
 - Sideways and upside-down faces align too: detection searches four orientations and maps landmarks back to original coordinates before solving the transform.
 - Only the first reference frame is used; a reference without a detectable face raises a clear error instead of silently degrading — use a reference with a clear frontal face or disconnect it for template mode.
 - A target frame without a face is left untransformed and only center-fitted to the output size (crop/pad), with scale 1 and angle 0; batch output sizes stay uniform.

@@ -174,24 +174,47 @@ class FaceAlignTests(unittest.TestCase):
         self.assertEqual(result.shape[:2], (256, 256))
         centers = _dot_centroids(result)
         self.assertEqual(len(centers), 3)
-        # 三点最小二乘相似变换：源/目标三角形不完全相似时关键点不会逐点精确落位，
-        # 用同一变换的期望落点校验 warp 正确性；双眼中点应接近模板双眼中点。
+        # 加权拟合（双眼权重更高）：用同一加权变换的期望落点校验 warp 正确性，
+        # 并断言双眼基本落在模板眼位、眼线基本水平。
         src_points = np.array([target_face[0], target_face[1], target_face[2]])
         template_dst = np.array(
             [(x * 255, y * 255) for x, y in face_align.TEMPLATE_POINTS], dtype=np.float64
         )
-        matrix, offset, _, _ = face_align.similarity_transform(src_points, template_dst)
+        matrix, offset, _, _ = face_align.similarity_transform(
+            src_points, template_dst, weights=np.array(face_align.POINT_WEIGHTS)
+        )
         expected = src_points @ matrix.T + offset
         for point in expected:
             nearest = min(centers, key=lambda c: (c[0] - point[0]) ** 2 + (c[1] - point[1]) ** 2)
             self.assertAlmostEqual(nearest[0], point[0], delta=1.5)
             self.assertAlmostEqual(nearest[1], point[1], delta=1.5)
-        eye_mid_expected = template_dst[:2].mean(axis=0)
         eyes = sorted(centers, key=lambda c: c[1])[:2]
-        eye_mid = ((eyes[0][0] + eyes[1][0]) / 2.0, (eyes[0][1] + eyes[1][1]) / 2.0)
-        self.assertAlmostEqual(eye_mid[0], eye_mid_expected[0], delta=3.0)
-        # 鼻尖参与最小二乘会把双眼中点略微拉向模板鼻位，容差放宽到 4px
-        self.assertAlmostEqual(eye_mid[1], eye_mid_expected[1], delta=4.0)
+        eyes = sorted(eyes, key=lambda c: c[0])
+        self.assertAlmostEqual(eyes[0][1], eyes[1][1], delta=1.5)
+        for eye, template_eye in zip(eyes, template_dst[:2]):
+            self.assertAlmostEqual(eye[0], template_eye[0], delta=3.0)
+            self.assertAlmostEqual(eye[1], template_eye[1], delta=3.0)
+
+    def test_asymmetric_nose_does_not_tilt_eyes(self):
+        # 鼻尖偏离双眼中线 8px（正常解剖差异）：等权拟合会把眼线带歪约 6px，
+        # 双眼加权后应基本水平且眼位准确。
+        target_face = ((100.0, 100.0), (200.0, 100.0), (158.0, 160.0), 10000.0)
+        self._install({(300, 300): [target_face]})
+        target = _marked_image(300, 300)
+        for x, y in target_face[:3]:
+            _draw_dot(target, x, y)
+        output = face_align.LNFaceAlign.execute(torch.from_numpy(target[None]), align_size=512)
+        result = output.args[0][0].numpy()
+        centers = _dot_centroids(result)
+        self.assertEqual(len(centers), 3)
+        eyes = sorted(sorted(centers, key=lambda c: c[1])[:2], key=lambda c: c[0])
+        self.assertAlmostEqual(eyes[0][1], eyes[1][1], delta=2.0)
+        template_dst = np.array(
+            [(x * 511, y * 511) for x, y in face_align.TEMPLATE_POINTS], dtype=np.float64
+        )
+        for eye, template_eye in zip(eyes, template_dst[:2]):
+            self.assertAlmostEqual(eye[0], template_eye[0], delta=3.0)
+            self.assertAlmostEqual(eye[1], template_eye[1], delta=3.0)
 
     def test_sideways_target_face_aligns(self):
         sideways = ((119.0, 100.0), (119.0, 160.0), (84.0, 130.0), 3600.0)
@@ -255,6 +278,99 @@ class FaceAlignTests(unittest.TestCase):
         self.assertEqual(tuple(output.args[0].shape), (2, 200, 200, 3))
         self.assertEqual(len(output.args[1]), 2)
         self.assertEqual(len(output.args[2]), 2)
+
+
+class WarpAntiAliasTests(unittest.TestCase):
+    def test_downscale_warp_is_antialiased(self):
+        # 8px 棋盘格缩小 4 倍并旋转：点采样会产生严重锯齿（MAE 约 0.16），
+        # 抗锯齿重采样应接近 16 倍超采样真值。
+        size = 512
+        yy, xx = np.mgrid[0:size, 0:size]
+        image = (((xx // 8) + (yy // 8)) % 2).astype(np.float32)
+        image = np.repeat(image[..., None], 3, axis=-1)
+        theta = math.radians(10.0)
+        rotation = np.array(
+            [[math.cos(theta), math.sin(theta)], [-math.sin(theta), math.cos(theta)]]
+        )
+        matrix = 0.25 * rotation
+        offset = np.array([64.0, 64.0]) - matrix @ np.array([256.0, 256.0])
+        result = face_common.warp_affine(image, matrix, offset, 128, 128)
+        # 真值：独立实现的 16 倍超采样 + 区域平均
+        k = 16
+        big_matrix = k * matrix
+        big_offset = k * offset + (k - 1) / 2.0
+        inverse = np.linalg.inv(big_matrix)
+        swap = np.array([[0.0, 1.0], [1.0, 0.0]])
+        matrix_yx = swap @ inverse @ swap
+        offset_xy = -inverse @ big_offset
+        offset_yx = np.array([offset_xy[1], offset_xy[0]])
+        big = ndimage.affine_transform(
+            image[..., 0],
+            matrix_yx,
+            offset=offset_yx,
+            output_shape=(128 * k, 128 * k),
+            order=3,
+            mode="nearest",
+        )
+        truth = big.reshape(128, k, 128, k).mean(axis=(1, 3))
+        mae = float(np.abs(result[..., 0] - truth).mean())
+        self.assertLess(mae, 0.02)
+
+    def test_identity_warp_preserves_smooth_image(self):
+        yy, xx = np.mgrid[0:64, 0:80]
+        base = 0.5 + 0.4 * np.sin(xx / 9.0) * np.cos(yy / 7.0)
+        image = np.repeat(base[..., None].astype(np.float32), 3, axis=-1)
+        result = face_common.warp_affine(image, np.eye(2), np.zeros(2), 64, 80)
+        np.testing.assert_allclose(result[2:-2, 2:-2], image[2:-2, 2:-2], atol=1e-3)
+
+
+class RefineLandmarksTests(unittest.TestCase):
+    def setUp(self):
+        self._original_detector = face_common.run_detector
+
+    def tearDown(self):
+        face_common.run_detector = self._original_detector
+
+    def test_refine_maps_crop_landmarks_back(self):
+        gray = np.zeros((400, 400), dtype=np.uint8)
+        face = FaceLandmarks(
+            area=10000.0,
+            center=(200.0, 200.0),
+            left_eye=(160.0, 180.0),
+            right_eye=(240.0, 180.0),
+            nose=(200.0, 220.0),
+            box=(150.0, 150.0, 250.0, 250.0),
+        )
+
+        def fake_run_detector(crop, upsample):
+            # 裁剪区 220x220 放大到 384（scale=384/220），在裁剪坐标系返回修正后的关键点
+            scale = 384.0 / 220.0
+            origin = 200.0 - 110.0  # x0 = y0 = 90
+            def to_crop(p):
+                return ((p[0] - origin) * scale, (p[1] - origin) * scale)
+
+            return [
+                FaceLandmarks(
+                    area=10000.0 * scale * scale,
+                    center=to_crop((202.0, 201.0)),
+                    left_eye=to_crop((162.0, 181.0)),
+                    right_eye=to_crop((242.0, 181.0)),
+                    nose=to_crop((202.0, 221.0)),
+                    box=(60.0 * scale, 60.0 * scale, 160.0 * scale, 160.0 * scale),
+                )
+            ]
+
+        face_common.run_detector = fake_run_detector
+        refined = face_common._refine_landmarks(gray, face)
+        self.assertAlmostEqual(refined.left_eye[0], 162.0, delta=0.6)
+        self.assertAlmostEqual(refined.right_eye[0], 242.0, delta=0.6)
+        self.assertAlmostEqual(refined.nose[1], 221.0, delta=0.6)
+
+    def test_refine_falls_back_when_crop_has_no_face(self):
+        gray = np.zeros((400, 400), dtype=np.uint8)
+        face = _face((160.0, 180.0), (240.0, 180.0), (200.0, 220.0), area=10000.0)
+        face_common.run_detector = lambda crop, upsample: []
+        self.assertIs(face_common._refine_landmarks(gray, face), face)
 
 
 if __name__ == "__main__":
