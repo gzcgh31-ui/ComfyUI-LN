@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+htmlcov/
+.ruff_cache/
+.DS_Store
+
+# Downloaded at install time by install.py (not stored in the repository)
+fonts/*.otf
+fonts/*.ttf
+fonts/*.ttc
+fonts/*.otc
+models/*.dat
+*.tmp

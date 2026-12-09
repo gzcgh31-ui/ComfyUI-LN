@@ -1,0 +1,801 @@
+{
+  "LNMaskBoundingBox": {
+    "display_name": "LN-Mask Bounding Box",
+    "description": "Computes the bounding box of every non-zero pixel in a mask, crops the image and the mask to that region, and outputs the top-left offset plus the box size.",
+    "inputs": {
+      "image": {
+        "name": "Image",
+        "tooltip": "Image cropped together with the mask; connect the picture that matches the mask."
+      },
+      "padding": {
+        "name": "Padding",
+        "tooltip": "Extra pixels kept around the non-zero region; automatically clamped to the image bounds."
+      },
+      "blur": {
+        "name": "Blur Radius",
+        "tooltip": "Gaussian blur applied to the mask before the bounding box is computed; 0 disables it and 1 is a 1x1 kernel (no change). Blurring spreads non-zero pixels outwards, so the box grows slightly."
+      },
+      "mask": {
+        "name": "Mask",
+        "tooltip": "Mask used to compute the bounding box; accepts [H,W] and [B,H,W]. The whole batch shares one crop region."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Image",
+        "tooltip": "Image cropped to the bounding box region (the image input is required)."
+      },
+      "1": {
+        "name": "Mask",
+        "tooltip": "Mask cropped to the bounding box region."
+      },
+      "2": {
+        "name": "X",
+        "tooltip": "Left edge of the bounding box."
+      },
+      "3": {
+        "name": "Y",
+        "tooltip": "Top edge of the bounding box."
+      },
+      "4": {
+        "name": "Width",
+        "tooltip": "Bounding box width in pixels."
+      },
+      "5": {
+        "name": "Height",
+        "tooltip": "Bounding box height in pixels."
+      }
+    }
+  },
+  "LNImageTitle": {
+    "display_name": "LN-Image Title",
+    "description": "Adds an outside title bar above or below the image, or overlays a title inside the image; batch images can take per-line titles. Dropdowns: Title Position Outside Top/Bottom extends the canvas with a bar (taller output), Inside Top/Bottom overlays the bar on the image, Middle centers it; Text Alignment aligns text left/center/right inside the bar; Output Size scales by long edge before drawing: Original keeps size, 1K/2K/4K scale to that long edge.",
+    "inputs": {
+      "image": {
+        "name": "Image",
+        "tooltip": "Image that receives the title; a batch consumes one title line per frame."
+      },
+      "titles": {
+        "name": "Titles (one per line)",
+        "tooltip": "One line per frame in the batch; frames without a line keep an empty title bar."
+      },
+      "title_position": {
+        "name": "Title Position",
+        "tooltip": "Outside positions grow the output height; inside positions cover the image edge without changing its size.",
+        "options": {
+          "outside_top": "Outside Top",
+          "inside_top": "Inside Top",
+          "middle": "Middle",
+          "inside_bottom": "Inside Bottom",
+          "outside_bottom": "Outside Bottom"
+        }
+      },
+      "title_bar_color": {
+        "name": "Title Bar Color",
+        "tooltip": "Background color of the title bar or the inside title band."
+      },
+      "title_bar_opacity": {
+        "name": "Bar Opacity",
+        "tooltip": "Opacity of the title bar background; 0 makes it fully transparent."
+      },
+      "title_bar_height": {
+        "name": "Title Bar Height",
+        "tooltip": "Title bar height as a percentage of the image height."
+      },
+      "font_size": {
+        "name": "Font Size",
+        "tooltip": "Title font size in pixels."
+      },
+      "text_padding": {
+        "name": "Text Padding",
+        "tooltip": "Horizontal gap in pixels between the title text and the bar edge."
+      },
+      "text_color": {
+        "name": "Text Color",
+        "tooltip": "Color of the title text."
+      },
+      "text_align": {
+        "name": "Text Alignment",
+        "tooltip": "Horizontal alignment of the title text inside the bar.",
+        "options": {
+          "left": "Left",
+          "center": "Center",
+          "right": "Right"
+        }
+      },
+      "output_size": {
+        "name": "Output Size",
+        "tooltip": "Scales the longest edge before drawing the title; Original Size keeps the input resolution.",
+        "options": {
+          "original": "Original",
+          "1k": "1K",
+          "2k": "2K",
+          "4k": "4K"
+        }
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Image",
+        "tooltip": "Image with the title bar drawn on it."
+      }
+    }
+  },
+  "LNMaskAreaCondition": {
+    "display_name": "LN-Mask Area Condition",
+    "description": "Measures how much of the frame a mask covers and judges it against an area range: below the minimum, inside the range, above the maximum, plus the untouched mask and a text summary.",
+    "inputs": {
+      "mask": {
+        "name": "Mask",
+        "tooltip": "Mask to measure; accepts [H,W] and [B,H,W]. Non-zero pixels count as masked, and the percentage is non-zero pixels / frame pixels * 100."
+      },
+      "min_percent": {
+        "name": "Min Percent",
+        "tooltip": "A smaller percentage means the mask is too small; 0 only flags completely blank masks."
+      },
+      "max_percent": {
+        "name": "Max Percent",
+        "tooltip": "A larger percentage means the mask is too big; keep 100 to leave the upper bound unrestricted."
+      },
+      "whole_batch": {
+        "name": "Whole Batch",
+        "tooltip": "Disabled: every mask is measured on its own and the percentage is returned per frame. Enabled: the whole batch is merged into one measurement."
+      },
+      "image": {
+        "name": "Image",
+        "tooltip": "Optional. When connected, the image size is used as the denominator and the image is passed through; otherwise the mask size is used."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Area Percent",
+        "tooltip": "Masked pixels as a percentage of the frame (0-100); per-frame mode returns one value per frame."
+      },
+      "1": {
+        "name": "Pixel Count",
+        "tooltip": "Number of non-zero pixels that were measured; per-frame mode returns one value per frame."
+      },
+      "2": {
+        "name": "Below Min",
+        "tooltip": "True when the area percentage is under Min Percent."
+      },
+      "3": {
+        "name": "In Range",
+        "tooltip": "True when the area percentage is inside the Min-Max range, bounds included."
+      },
+      "4": {
+        "name": "Above Max",
+        "tooltip": "True when the area percentage is over Max Percent."
+      },
+      "5": {
+        "name": "Is Empty",
+        "tooltip": "True when the mask has no non-zero pixel at all."
+      },
+      "6": {
+        "name": "Summary",
+        "tooltip": "Single-line text summary with the percentage, pixel counts and every judgement."
+      },
+      "7": {
+        "name": "Mask",
+        "tooltip": "The input mask passed through unchanged so the node can sit inside a chain."
+      },
+      "8": {
+        "name": "Image",
+        "tooltip": "The optional input image passed through; generated from the mask when no image is connected."
+      }
+    }
+  },
+  "LNStitcherBoundingBox": {
+    "display_name": "LN-Stitcher Bounding Box",
+    "description": "Reads the crop in original-image coordinates from an LN-Mask Crop or Inpaint Crop stitcher for other crop, drawing or composite nodes.",
+    "inputs": {
+      "stitcher": {
+        "name": "Stitcher",
+        "tooltip": "Reads the crop in original-image coordinates from an LN-Mask Crop or Inpaint Crop stitcher for other crop, drawing or composite nodes."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "X",
+        "tooltip": "Crop X in original-image coordinates."
+      },
+      "1": {
+        "name": "Y",
+        "tooltip": "Crop Y in original-image coordinates."
+      },
+      "2": {
+        "name": "Width",
+        "tooltip": "Width of the cropped region in pixels."
+      },
+      "3": {
+        "name": "Height",
+        "tooltip": "Height of the cropped region in pixels."
+      },
+      "4": {
+        "name": "Bounding Box",
+        "tooltip": "Bounding box in original-image coordinates, containing x, y, width and height."
+      }
+    }
+  },
+  "LNMaskCrop": {
+    "display_name": "LN-Mask Crop",
+    "description": "Crops the picture down to a mask-sized patch for inpainting and packs the position, mask and target size into a stitcher for LN-Stitcher to paste back. Dropdowns: Align Multiple rounds the crop size up to a multiple of 8/16/32/64 for inpainting models; larger multiples add more padding.",
+    "inputs": {
+      "image": {
+        "name": "Image",
+        "tooltip": "Picture to process; the whole batch shares one crop region."
+      },
+      "mask": {
+        "name": "Mask",
+        "tooltip": "Region to repaint. A mask of a different size is resized to the image; an all-empty batch falls back to the full frame."
+      },
+      "fill_holes": {
+        "name": "Fill Mask",
+        "tooltip": "Counts holes fully enclosed by the mask as repaint area while keeping the original soft edges."
+      },
+      "expand_pixels": {
+        "name": "Mask Expand Pixels",
+        "tooltip": "Real pixels to grow the mask by, with a hard edge. This is the right place to add margin; it never creates a translucent band."
+      },
+      "feather_pixels": {
+        "name": "Mask Blur Pixels",
+        "tooltip": "Blurs only the inpainting mask. Adjust paste transitions independently in LN-Stitcher."
+      },
+      "invert": {
+        "name": "Reverse Mask",
+        "tooltip": "Repaints what used to be kept. Reversing happens after expanding and before feathering."
+      },
+      "hipass_threshold": {
+        "name": "Mask Hipass Threshold",
+        "tooltip": "Zeroes out grays below this value to drop faint segmentation noise; hard-edged masks are unaffected."
+      },
+      "context_factor": {
+        "name": "Extend Factor",
+        "tooltip": "Grows the crop region around the mask bounding box. It is a total-size multiplier: 1.2 makes width and height 1.2x, i.e. 10% per side. Growth is clipped at the image border, so edges never get fabricated pixels."
+      },
+      "resize_to_target": {
+        "name": "Resize To Target",
+        "tooltip": "Scales the crop to the target size; when off the raw crop pixels are kept and only padded to the alignment multiple."
+      },
+      "target_width": {
+        "name": "Target Width",
+        "tooltip": "Only used when resizing, rounded up to the alignment multiple."
+      },
+      "target_height": {
+        "name": "Target Height",
+        "tooltip": "Only used when resizing, rounded up to the alignment multiple."
+      },
+      "align_multiple": {
+        "name": "Align Multiple",
+        "tooltip": "Pads the output size up to this multiple; without resizing it crops slightly more instead of stretching."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Stitcher",
+        "tooltip": "Everything needed to paste back; connect it to LN-Stitcher."
+      },
+      "1": {
+        "name": "Cropped Image",
+        "tooltip": "Patch to send to inpainting or upscaling."
+      },
+      "2": {
+        "name": "Cropped Mask",
+        "tooltip": "Mask at the cropped size, marking the region to repaint."
+      }
+    }
+  },
+  "LNStitcher": {
+    "display_name": "LN-Stitcher",
+    "description": "Pastes a repair by mask or whole crop rectangle, with independent edge blending. The original comes from the stitcher, or connect a background image to replace it. Dropdowns: Blend Mode Mask pastes back following the mask shape (outside the mask keeps the original), Bounding Box pastes back the whole crop rectangle.",
+    "inputs": {
+      "inpainted_image": {
+        "name": "Inpainted Image",
+        "tooltip": "Repainted or upscaled patch, resized to the cropped region automatically."
+      },
+      "stitcher": {
+        "name": "Stitcher",
+        "tooltip": "Carries the original, crop rectangle and separate blend mask; select mask or whole-box paste."
+      },
+      "background_image": {
+        "name": "Background Image",
+        "tooltip": "Optional. Replaces the original as the base image, so the rest of the frame shows this picture instead. Resized to the original size when sizes differ."
+      },
+      "mask": {
+        "name": "Mask Override",
+        "tooltip": "Overrides coverage in either mode. Must describe the whole crop image; resized if needed. Existing soft values are preserved; zero feather adds no transition."
+      },
+      "expand_pixels": {
+        "name": "Mask Expand Pixels",
+        "tooltip": "Grows the blend mask in original-image pixels, limited to the crop. Increase crop context for more room."
+      },
+      "feather_pixels": {
+        "name": "Mask Feather Pixels",
+        "tooltip": "Feathers inward in original-image pixels without expanding coverage. Original-image edges are not faded. Zero disables additional feathering."
+      },
+      "color_match_strength": {
+        "name": "Color Match Strength",
+        "tooltip": "Estimates slight drift using reliable unchanged context only, then corrects the repair. Skips insufficient context. Defaults to 0; 1 applies the full estimate and may affect deliberate grading."
+      },
+      "blend_mode": {
+        "name": "Paste Mode",
+        "tooltip": "Both modes use stored coordinates. Mask pastes by the mask; bounding box pastes the whole crop rectangle.",
+        "options": {
+          "遮罩": "Mask",
+          "边界框": "Bounding Box"
+        }
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Image",
+        "tooltip": "Full pasted image, same size as the base image (batch uses the larger of the two)."
+      }
+    }
+  },
+  "LNGPTImage2": {
+    "display_name": "LN-GPT Image 2",
+    "description": "Generates or edits GPT Image pictures through an OpenAI-compatible custom image service. Requests may consume credits. Dropdowns: Model selects the GPT Image model; Size Auto lets the service decide, a pixel size fixes the output size, Custom uses the custom width/height below (only on models that support custom dimensions; multiples of 16); Background Auto lets the model decide, Opaque forces a solid background, Transparent keeps the Alpha channel (model permitting); Quality runs Low to Max (higher is slower and costs more); Client Spoofing Auto enables spoofing only for known restricted domains, Force always, Off never.",
+    "inputs": {
+      "prompt": {
+        "name": "Prompt",
+        "tooltip": "Describe the picture to generate; with reference images, explain what to keep and what to change."
+      },
+      "api_base": {
+        "name": "API Base URL",
+        "tooltip": "Root URL of an OpenAI-compatible image service; /v1 is appended automatically when missing."
+      },
+      "auth_token": {
+        "name": "Access Token",
+        "tooltip": "Token used for API authentication. The token is saved with the workflow; leave it empty to send no auth header, and clear it before sharing the workflow."
+      },
+      "model": {
+        "name": "Model",
+        "tooltip": "Model used for image generation or editing."
+      },
+      "size": {
+        "name": "Size",
+        "tooltip": "Output size; Custom only works on models that support custom dimensions.",
+        "options": {
+          "自动": "Auto",
+          "自定义": "Custom"
+        }
+      },
+      "custom_width": {
+        "name": "Custom Width",
+        "tooltip": "Width used when Size is Custom; must be a multiple of 16."
+      },
+      "custom_height": {
+        "name": "Custom Height",
+        "tooltip": "Height used when Size is Custom; must be a multiple of 16."
+      },
+      "background": {
+        "name": "Background",
+        "tooltip": "Auto, opaque or transparent background; availability depends on the model.",
+        "options": {
+          "自动": "Auto",
+          "不透明": "Opaque",
+          "透明": "Transparent"
+        }
+      },
+      "quality": {
+        "name": "Quality",
+        "tooltip": "Generation quality; higher quality usually costs more time and credits.",
+        "options": {
+          "低": "Low",
+          "中": "Medium",
+          "高": "High",
+          "超高": "Very High",
+          "最高": "Max"
+        }
+      },
+      "images": {
+        "name": "Reference Images",
+        "tooltip": "Optional reference images; batches are flattened, up to 16 images."
+      },
+      "image": {
+        "name": "Reference Images"
+      },
+      "mask": {
+        "name": "Mask",
+        "tooltip": "White areas are regenerated, black areas kept; requires exactly one reference image of the same size."
+      },
+      "n": {
+        "name": "Image Count",
+        "tooltip": "Number of images to return (1-8). If the proxy returns only one, the node re-requests and merges them into an IMAGE batch."
+      },
+      "seed": {
+        "name": "Seed",
+        "tooltip": "Seed for generation; -1 uses a random seed."
+      },
+      "client_spoof": {
+        "name": "Client Spoofing",
+        "tooltip": "For relays that only accept specific clients: Auto matches known relay domains, Force always spoofs, Off never does.",
+        "options": {
+          "自动": "Auto",
+          "强制": "Force",
+          "关闭": "Off"
+        }
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Image",
+        "tooltip": "Generated or edited images as an IMAGE batch."
+      }
+    }
+  },
+  "LNImageCompare": {
+    "display_name": "LN-Image Compare",
+    "description": "Drag the divider inside the node to compare two images at the same position.",
+    "inputs": {
+      "image_a": {
+        "name": "Image A",
+        "tooltip": "Image shown on the left of the divider; only the first image of a batch is compared."
+      },
+      "image_b": {
+        "name": "Image B",
+        "tooltip": "Image shown on the right of the divider; only the first image of a batch is compared. Different sizes are scaled and centered with padding to match image A, without cropping."
+      }
+    },
+    "outputs": {}
+  },
+  "LNImageConcat": {
+    "display_name": "LN-Image Concat",
+    "description": "Concatenates multiple images horizontally, vertically, or in a grid. The first image sets the size baseline: horizontal scales the rest to the first image's height, vertical to its width, grid fits each image centered in a first-image-sized cell. Grid Columns 0 computes columns automatically (square root of the image count, rounded up). Dropdowns: Layout chooses horizontal/vertical/grid; Crop Mode none is plain concatenation, the rest are two-image split modes (exactly two images; the second is cover-cropped to the first image's size first): Standard Crop joins the left half of the first image with the right half of the second into a continuous split (top/bottom halves when vertical), Left/Center/Right Crop place the same-position halves of both images side by side (Left = top, Right = bottom when vertical). Crop modes cannot combine with grid columns other than 1.",
+    "inputs": {
+      "images": {
+        "name": "Images",
+        "tooltip": "Images to concatenate; images with transparency are composited onto the background color first."
+      },
+      "layout": {
+        "name": "Layout",
+        "tooltip": "Concatenation layout.",
+        "options": {
+          "横向": "Horizontal",
+          "纵向": "Vertical",
+          "网格": "Grid"
+        }
+      },
+      "crop_mode": {
+        "name": "Crop Mode",
+        "tooltip": "Crop concatenation requires exactly two images; not supported with grid columns other than 1.",
+        "options": {
+          "标准裁切": "Standard Crop",
+          "居左裁切": "Left Crop",
+          "居中裁切": "Center Crop",
+          "居右裁切": "Right Crop"
+        }
+      },
+      "columns": {
+        "name": "Grid Columns",
+        "tooltip": "Grid layout only; 0 computes columns automatically."
+      },
+      "spacing": {
+        "name": "Margin / Spacing",
+        "tooltip": "Outer margin and spacing between images, in pixels."
+      },
+      "background_color": {
+        "name": "Background Color",
+        "tooltip": "Canvas background color; also used to composite transparent pixels."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Image",
+        "tooltip": "Concatenated image."
+      }
+    }
+  },
+  "LNIsEmpty": {
+    "display_name": "LN-Is Empty",
+    "description": "Checks whether any input is empty: outputs true when unconnected or empty, false when it has content.",
+    "inputs": {
+      "value": {
+        "name": "Input",
+        "tooltip": "Input of any type. Unconnected counts as empty (true); connected but empty content (empty string, empty list, ...) also outputs true; otherwise false. Note: whitespace-only strings count as non-empty."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Boolean",
+        "tooltip": "true when the input is empty."
+      }
+    }
+  },
+  "LNOutpaintBoard": {
+    "display_name": "LN-Outpaint Board",
+    "description": "Drag inside the node to edit the outpaint region: expand or crop each side, with ratio locking, a maximum output long edge and multiple alignment; outputs the expanded image, mask and whether outpainting exists. Dropdowns: Unit Percentage measures each side as a percentage of the corresponding image edge, Pixels measures in pixels; Multiple aligns output width/height to a multiple of the chosen value, 0 disables alignment; combined with the maximum long edge, both constraints hold (the aligned target never exceeds the cap).",
+    "inputs": {
+      "image": {
+        "name": "Image",
+        "tooltip": "Picture to outpaint. The editor reads the upstream image for a live preview."
+      },
+      "unit": {
+        "name": "Unit",
+        "tooltip": "Percentages are converted per axis (left/right use width, top/bottom use height), truncated to integers.",
+        "options": {
+          "百分比": "Percentage",
+          "像素": "Pixels"
+        }
+      },
+      "left": {
+        "name": "Left",
+        "tooltip": "Positive expands to the left, negative crops the left of the source; at most 10% of an axis can be cropped."
+      },
+      "right": {
+        "name": "Right",
+        "tooltip": "Positive expands to the right, negative crops the right of the source; at most 10% of an axis can be cropped."
+      },
+      "top": {
+        "name": "Top",
+        "tooltip": "Positive expands upward, negative crops the top of the source; at most 10% of an axis can be cropped."
+      },
+      "bottom": {
+        "name": "Bottom",
+        "tooltip": "Positive expands downward, negative crops the bottom of the source; at most 10% of an axis can be cropped."
+      },
+      "max_side": {
+        "name": "Max Output Side",
+        "tooltip": "Upper limit for the output long side, 0 = unlimited; only shrinks, never enlarges."
+      },
+      "multiple": {
+        "name": "Multiple",
+        "tooltip": "Aligns the output to this multiple. Single-axis outpaint scales the whole image; dual-axis outpaint only adds/removes padding color and never touches the source."
+      },
+      "color": {
+        "name": "Padding Color",
+        "tooltip": "Fill color for expanded areas; #RRGGBB, with 8 digits the 4th channel writes Alpha."
+      },
+      "mask": {
+        "name": "Mask",
+        "tooltip": "Optional. When connected, source areas are filled with the padding color according to the mask, which also becomes the source part of the output mask."
+      },
+      "layout": {
+        "name": "Layout Data",
+        "tooltip": "Exact pixel layout maintained by the editor; no manual editing needed."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Image",
+        "tooltip": "Outpainted/cropped image; expanded areas use the padding color. Batch size matches the input."
+      },
+      "1": {
+        "name": "Mask",
+        "tooltip": "1 on expanded areas, the input mask inside the source region; 0 there when no mask is connected."
+      },
+      "2": {
+        "name": "Outpainted",
+        "tooltip": "true when at least one side expands; false for pure cropping."
+      }
+    }
+  },
+  "LNRandomSeed": {
+    "display_name": "LN-Random Seed",
+    "description": "Recreates the rgthree Seed node: randomize every queue, fixed random, or previous queued value plus/minus one.",
+    "inputs": {
+      "seed": {
+        "name": "Seed",
+        "tooltip": "-1 randomizes every queue; -2 uses the previous queued value +1; -3 uses it -1; other negatives are mapped into the non-negative range by modulo; non-negative values stay fixed."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Seed",
+        "tooltip": "Seed sent downstream."
+      }
+    }
+  },
+  "LNRemoveSolidColorBackground": {
+    "display_name": "LN-Remove Solid Background",
+    "description": "Estimates the dominant solid background color from the image borders and removes matching colors across the whole image.",
+    "inputs": {
+      "image": {
+        "name": "Image",
+        "tooltip": "Input image; supports RGB, RGBA, grayscale and batches, each image detects its own background color."
+      },
+      "color_threshold": {
+        "name": "Color Threshold",
+        "tooltip": "Normalized by mean per-channel color difference (0-1 maps to a mean difference of 0-255); at maximum any color can be removed."
+      },
+      "edge_sample_density": {
+        "name": "Edge Sample Density",
+        "tooltip": "Smaller values sample the border more densely for background estimation."
+      },
+      "removal_expansion": {
+        "name": "Expand Removal",
+        "tooltip": "Expands the removed region by this many pixels."
+      },
+      "blur_radius": {
+        "name": "Blur Radius",
+        "tooltip": "0 keeps hard edges; above 0 feathers symmetrically. Semi-transparent edges are decontaminated against the background color."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Transparent Image",
+        "tooltip": "RGBA image with the solid background removed."
+      },
+      "1": {
+        "name": "Foreground Mask",
+        "tooltip": "White marks the kept foreground."
+      },
+      "2": {
+        "name": "Repaint Mask",
+        "tooltip": "White marks the removed background region, following the ComfyUI mask convention; can feed repaint/inpaint nodes directly."
+      }
+    }
+  },
+  "LNTextAdder": {
+    "display_name": "LN-Text Adder",
+    "description": "Renders text onto an image with adjustable font, size, spacing, position, max width, alignment and outline. The Font dropdown lists only font files in the plugin fonts/ folder; add fonts there and restart ComfyUI to use them. System fonts are not read. Dropdowns: Font picks from the plugin fonts/ folder only; Alignment left/center/right aligns text within the Max Width region (or the text block itself when Max Width is 0).",
+    "inputs": {
+      "image": {
+        "name": "Image",
+        "tooltip": "Base image; supports RGB, RGBA, grayscale and batches. Output keeps the input size."
+      },
+      "text": {
+        "name": "Text",
+        "tooltip": "Text to render. Enter starts a new line; long lines wrap at Max Width."
+      },
+      "font": {
+        "name": "Font",
+        "tooltip": "Font dropdown. Bundled fonts live in the package fonts/ folder; system fonts are scanned automatically."
+      },
+      "font_size": {
+        "name": "Font Size",
+        "tooltip": "Font size in pixels."
+      },
+      "letter_spacing": {
+        "name": "Letter Spacing",
+        "tooltip": "Extra horizontal gap between characters; negative values tighten."
+      },
+      "line_spacing": {
+        "name": "Line Spacing",
+        "tooltip": "Line height = glyph height + this value; positive spreads lines, negative tightens."
+      },
+      "x": {
+        "name": "X",
+        "tooltip": "X coordinate of the text block's top-left corner; negative values allowed for bleed layouts."
+      },
+      "y": {
+        "name": "Y",
+        "tooltip": "Y coordinate of the first line's glyph top; negative values allowed."
+      },
+      "max_width": {
+        "name": "Max Width",
+        "tooltip": "Wrap lines wider than this; 0 = unlimited. Small values (e.g. 12) wrap by characters per line."
+      },
+      "align": {
+        "name": "Alignment",
+        "tooltip": "center/right align within the Max Width region; with Max Width 0 they align within the text block itself.",
+        "options": {
+          "left": "Left",
+          "center": "Center",
+          "right": "Right"
+        }
+      },
+      "color": {
+        "name": "Text Color",
+        "tooltip": "Text fill color (color picker)."
+      },
+      "outline_color": {
+        "name": "Outline Color",
+        "tooltip": "Outline color (color picker)."
+      },
+      "outline_width": {
+        "name": "Outline Width",
+        "tooltip": "Outline thickness in pixels; 0 disables the outline."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Image",
+        "tooltip": "Image with the text rendered on it."
+      }
+    }
+  },
+  "LNFaceRectify": {
+    "display_name": "LN-Face Rectify",
+    "description": "Detects a face and straightens the whole image: searches 0°/90°/180°/270° for the face orientation first (sideways and upside-down photos are uprighted too), then rotates precisely by the eye-line angle until the eyes are level. Frames without a detectable face pass through unchanged. Requires the dlib library (pip install dlib-bin). Dropdowns: Rotation Center \"Face Center\" rotates around the eye midpoint so the face stays in place, \"Image Center\" rotates around the frame center so composition stays put; Edge Handling \"Inscribed Crop\" cuts away the smeared triangles rotation exposes (exact inscribed rectangle), \"Edge Replicate\" keeps the original size and stretches edge pixels into the triangles, \"Expand Canvas\" grows the canvas to keep the whole picture; Face Selection \"Largest Face\" sets the angle from the biggest face, \"Nearest Center\" from the face closest to the frame center.",
+    "inputs": {
+      "image": {
+        "name": "Image",
+        "tooltip": "The picture to straighten; batches are detected and corrected frame by frame, outputs aligned to the largest size."
+      },
+      "enable_fix": {
+        "name": "Enable Fix",
+        "tooltip": "When off, returns the input image unchanged (Alpha included) without any processing."
+      },
+      "center_mode": {
+        "name": "Rotation Center",
+        "tooltip": "Face Center rotates around the eye midpoint (face position unchanged); Image Center rotates around the frame center (overall composition unchanged).",
+        "options": {
+          "人脸中心": "Face Center",
+          "图像中心": "Image Center"
+        }
+      },
+      "edge_mode": {
+        "name": "Edge Handling",
+        "tooltip": "How to treat the triangles rotation exposes: Inscribed Crop cuts to the exact largest inscribed rectangle (no smear, smaller output); Edge Replicate keeps the size and stretches edge pixels; Expand Canvas grows the canvas and keeps the whole picture.",
+        "options": {
+          "内接裁剪": "Inscribed Crop",
+          "边缘复制": "Edge Replicate",
+          "扩展画布": "Expand Canvas"
+        }
+      },
+      "select_mode": {
+        "name": "Face Selection",
+        "tooltip": "With several faces, which one sets the angle: Largest Face takes the biggest; Nearest Center takes the face whose center is closest to the frame center. The image rotates once.",
+        "options": {
+          "最大人脸": "Largest Face",
+          "最靠中心": "Nearest Center"
+        }
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Rectified Image",
+        "tooltip": "The straightened image; frames without a face are kept as-is. Batch outputs are padded to the largest frame size."
+      },
+      "1": {
+        "name": "Applied Angle",
+        "tooltip": "Total rotation applied per frame in degrees (counterclockwise on screen, including 90° orientation fixes); 0 for frames without a face."
+      }
+    }
+  },
+  "LNFaceAlign": {
+    "display_name": "LN-Face Align",
+    "description": "Aligns the face in a target image to the face in a reference image (or to a standard face template) in position, size and angle: a least-squares similarity transform (scale + rotation + translation) from the two eyes and nose tip, applied in a single resampling pass, never mirroring the face. With a reference image the output takes the reference size and the faces coincide; without one it outputs a square template-aligned image (ID photos, face-swap preprocessing). Frames without a detectable face are not transformed, only fitted to the output size. Requires the dlib library (pip install dlib-bin). Dropdowns: Face Selection \"Largest Face\" aligns the biggest face, \"Nearest Center\" the face closest to the frame center (applied to both target and reference); Fill Mode \"Edge Replicate\" stretches edge pixels into exposed areas, \"Border Color\" fills with the target image's average border color, \"Custom Color\" uses the custom fill color below.",
+    "inputs": {
+      "image": {
+        "name": "Target Image",
+        "tooltip": "The picture whose face should be aligned; batches are aligned frame by frame."
+      },
+      "reference_image": {
+        "name": "Reference Image",
+        "tooltip": "Alignment target: output size and face position/size/angle match the reference. Only the first frame is used. Leave empty for template alignment."
+      },
+      "align_size": {
+        "name": "Align Size",
+        "tooltip": "Output square side in pixels when no reference is connected; ignored when a reference is connected."
+      },
+      "select_mode": {
+        "name": "Face Selection",
+        "tooltip": "With several faces, which one to align: Largest Face takes the biggest; Nearest Center takes the face whose center is closest to the frame center. Applies to target and reference.",
+        "options": {
+          "最大人脸": "Largest Face",
+          "最靠中心": "Nearest Center"
+        }
+      },
+      "fill_mode": {
+        "name": "Fill Mode",
+        "tooltip": "How exposed areas are filled: Edge Replicate stretches edge pixels; Border Color uses the target image's average border color; Custom Color uses the color below.",
+        "options": {
+          "边缘复制": "Edge Replicate",
+          "边框颜色": "Border Color",
+          "自定义颜色": "Custom Color"
+        }
+      },
+      "fill_color": {
+        "name": "Custom Fill Color",
+        "tooltip": "Color in #RRGGBB format; only used when Fill Mode is Custom Color."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Aligned Image",
+        "tooltip": "The aligned image; reference size with a reference, otherwise an Align Size square."
+      },
+      "1": {
+        "name": "Scale",
+        "tooltip": "Scale applied per frame; 1 for frames without a face."
+      },
+      "2": {
+        "name": "Angle",
+        "tooltip": "Rotation applied per frame in degrees (counterclockwise on screen); 0 for frames without a face."
+      }
+    }
+  }
+}
