@@ -279,7 +279,6 @@ function createBoard(node) {
         pan: { x: 0, y: 0 },
         pointer: null,
         anchor: null,
-        anchorSample: null,
         hoverFrame: 0,
         drag: null,
         move: null,
@@ -292,6 +291,9 @@ function createBoard(node) {
         historyPrompt: "",
         signature: "",
         snapped: null,
+        unit: null,
+        rectSignature: "",
+        transformObserved: false,
     };
 
     const widgetOf = (name) => node.widgets?.find((item) => item.name === name);
@@ -401,6 +403,7 @@ function createBoard(node) {
             if (sync) writeWidgets(rounded);
             state.pads = rounded;
             state.translated = !!translated;
+            state.unit = unitOf();
             state.signature = JSON.stringify([unitOf(), toArray(rounded), ratioSelect.value, !!translated]);
         } finally {
             state.writing = false;
@@ -413,8 +416,29 @@ function createBoard(node) {
         applyPads(values, translated, { sync: true, ...options });
     }
 
+    function convertUnit() {
+        // 切换单位时按当前精确像素重写控件数字，外补量保持不变；
+        // 百分比控件只能存整数，精确像素保存在布局里，输出不会漂移。
+        state.writing = true;
+        try {
+            writeWidgets(state.pads);
+            writeLayout(state.pads, state.translated);
+            state.unit = unitOf();
+            state.signature = JSON.stringify([state.unit, toArray(state.pads), ratioSelect.value, !!state.translated]);
+        } finally {
+            state.writing = false;
+        }
+        node.setDirtyCanvas?.(true, true);
+        draw();
+    }
+
     function syncFromControls() {
         if (state.writing || state.disposed || !state.image) return;
+        if (state.unit == null) state.unit = unitOf();
+        if (unitOf() !== state.unit) {
+            convertUnit();
+            return;
+        }
         const values = padsFromControls();
         const constrained = constrain(values, imageWidth(), imageHeight(), { ratio: ratioSelect.value });
         const signature = JSON.stringify([unitOf(), toArray(constrained), ratioSelect.value, false]);
@@ -442,10 +466,22 @@ function createBoard(node) {
             state.hint = "";
         } else {
             ratioSelect.value = ratioSelect.value || "自由比例";
-            state.pads = padsFromControls();
+            // 没有可用布局时用上次单位解释控件数字（单位可能在无图期间被切换过）。
+            const [left, right, top, bottom] = padsFromWidgets(
+                state.unit ?? unitOf(),
+                [numberValue("left"), numberValue("right"), numberValue("top"), numberValue("bottom")],
+                imageWidth(),
+                imageHeight(),
+            );
+            state.pads = { left, right, top, bottom };
             state.translated = false;
             state.hint = layout ? "预览尺寸与布局不一致，已按控件值显示" : "";
         }
+        if (state.unit != null && unitOf() !== state.unit) {
+            convertUnit();
+            return;
+        }
+        state.unit = unitOf();
         draw();
     }
 
@@ -493,7 +529,6 @@ function createBoard(node) {
                 state.image = source;
                 state.imageKey = key;
                 state.anchor = null;
-                state.anchorSample = null;
                 state.drag = null;
                 state.move = null;
                 state.pan = { x: 0, y: 0 };
@@ -612,6 +647,8 @@ function createBoard(node) {
         const ctx = canvas.getContext("2d");
         const rect = viewport.getBoundingClientRect();
         if (!root.isConnected || rect.width <= 0 || rect.height <= 0) return;
+        ensureTransformObserver();
+        state.rectSignature = `${Math.round(rect.width)}x${Math.round(rect.height)}@${Math.round(rect.left)},${Math.round(rect.top)}`;
 
         const dpr = Math.max(1, window.devicePixelRatio || 1);
         // 给 canvas.width/height 赋值会清空并重分配后备缓冲，只在尺寸真的变化时才赋值。
@@ -685,16 +722,8 @@ function createBoard(node) {
         ctx.drawImage(img, x + values.left * scale, y + values.top * scale, iw * scale, ih * scale);
         ctx.restore();
 
-        // 源图区域的细描边：外补色块和原图一眼能分开（裁掉的部分不画）。
-        const sourceLeft = Math.max(x, x + values.left * scale);
-        const sourceTop = Math.max(y, y + values.top * scale);
-        const sourceRight = Math.min(x + totalW * scale, x + (values.left + iw) * scale);
-        const sourceBottom = Math.min(y + totalH * scale, y + (values.top + ih) * scale);
-        if (sourceRight > sourceLeft && sourceBottom > sourceTop) {
-            ctx.strokeStyle = "rgba(255,255,255,0.28)";
-            ctx.lineWidth = 1;
-            ctx.strokeRect(sourceLeft, sourceTop, sourceRight - sourceLeft, sourceBottom - sourceTop);
-        }
+        // 虚线参考线：原图四边向外延伸 + 原图中心十字，代替数字看位置和对齐。
+        drawGuides(ctx, rect, x, y, scale, values, iw, ih);
 
         // 青色边框 = 最终输出边界，外扩和裁剪都算在内。
         ctx.strokeStyle = "#4dd0e1";
@@ -719,93 +748,42 @@ function createBoard(node) {
             bottom: values.bottom,
         };
 
-        drawSideValues(ctx, rect, values, iw, ih);
-        drawAnchor(ctx, x + (totalW * scale) / 2, y + (totalH * scale) / 2, dpr);
         drawPointer(ctx, rect, values);
         state.zoom = Math.min(state.zoom, state.layout.zoomLimit);
     }
 
-    function drawSideValues(ctx, rect, values, iw, ih) {
-        const layout = state.layout;
-        if (!layout) return;
-        const percent = unitOf() === "百分比";
-        const centerX = layout.x + (layout.totalW * layout.scale) / 2;
-        const centerY = layout.y + (layout.totalH * layout.scale) / 2;
-        const bounds = {
-            left: layout.x,
-            right: layout.x + layout.totalW * layout.scale,
-            top: layout.y,
-            bottom: layout.y + layout.totalH * layout.scale,
+    function drawGuides(ctx, rect, x, y, scale, values, iw, ih) {
+        const sx0 = x + values.left * scale;
+        const sy0 = y + values.top * scale;
+        const sx1 = sx0 + iw * scale;
+        const sy1 = sy0 + ih * scale;
+        const cx = (sx0 + sx1) / 2;
+        const cy = (sy0 + sy1) / 2;
+        const edges = [
+            [sx0, 0, sx0, rect.height],
+            [sx1, 0, sx1, rect.height],
+            [0, sy0, rect.width, sy0],
+            [0, sy1, rect.width, sy1],
+        ];
+        const centers = [
+            [cx, 0, cx, rect.height],
+            [0, cy, rect.width, cy],
+        ];
+        ctx.save();
+        ctx.setLineDash([6, 4]);
+        const line = (x0, y0, x1, y1, style, width) => {
+            ctx.strokeStyle = style;
+            ctx.lineWidth = width;
+            ctx.beginPath();
+            ctx.moveTo(x0, y0);
+            ctx.lineTo(x1, y1);
+            ctx.stroke();
         };
-        ctx.save();
-        ctx.font = "10px sans-serif";
-        ctx.textBaseline = "middle";
-        ctx.fillStyle = "rgb(200, 200, 200)";
-        ctx.strokeStyle = "#20242b";
-        ctx.lineWidth = 3;
-        ctx.lineJoin = "round";
-        for (const [side, pixels] of Object.entries(values)) {
-            const horizontal = side === "left" || side === "right";
-            const value = Math.round(percent ? (pixels * 100) / Math.max(1, horizontal ? iw : ih) : pixels);
-            if (!value) continue;
-            const text = String(value);
-            const half = ctx.measureText(text).width / 2;
-            let sideX = centerX;
-            let sideY = centerY;
-            if (side === "left") sideX = bounds.left - 7 - half;
-            else if (side === "right") sideX = bounds.right + 7 + half;
-            else if (side === "top") sideY = bounds.top - 12;
-            else sideY = bounds.bottom + 12;
-            sideX = clamp(sideX, half + 2, Math.max(half + 2, rect.width - half - 2));
-            sideY = clamp(sideY, 8, Math.max(8, rect.height - 8));
-            ctx.textAlign = "center";
-            ctx.strokeText(text, sideX, sideY);
-            ctx.fillText(text, sideX, sideY);
-        }
-        ctx.restore();
-    }
-
-    function drawAnchor(ctx, x, y, dpr) {
-        // getImageData 是同步 GPU 读回，悬停重绘时每帧都读很浪费；
-        // 按（图像、画布尺寸、采样点、pads、外补色）缓存明暗结果，画面没变就复用。
-        const sampleX = clamp(Math.round(x * dpr), 0, canvas.width - 1);
-        const sampleY = clamp(Math.round(y * dpr), 0, canvas.height - 1);
-        const sampleKey = [
-            state.imageKey,
-            `${canvas.width}x${canvas.height}`,
-            `${sampleX},${sampleY}`,
-            `${state.pads.left},${state.pads.top}`,
-            outpaintColor(),
-        ].join("|");
-        let light = false;
-        if (state.anchorSample?.key === sampleKey) {
-            light = state.anchorSample.light;
-        } else {
-            try {
-                const sample = ctx.getImageData(sampleX, sampleY, 1, 1).data;
-                light = sample[0] * 0.2126 + sample[1] * 0.7152 + sample[2] * 0.0722 > 145;
-            } catch (_) {
-                /* 取不到像素时用双色描边，两种底色都能看清。 */
-            }
-            state.anchorSample = { key: sampleKey, light };
-        }
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(x, y, 5, 0, Math.PI * 2);
-        for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
-            ctx.moveTo(x + dx * 6, y + dy * 6);
-            ctx.lineTo(x + dx * 10, y + dy * 10);
-        }
-        ctx.strokeStyle = light ? "rgba(255,255,255,.85)" : "rgba(0,0,0,.85)";
-        ctx.lineWidth = 3;
-        ctx.stroke();
-        ctx.strokeStyle = light ? "#111111" : "#ffffff";
-        ctx.lineWidth = 1.25;
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.arc(x, y, 1, 0, Math.PI * 2);
-        ctx.fillStyle = ctx.strokeStyle;
-        ctx.fill();
+        // 先垫一层深色虚线，亮图暗图上都能看清。
+        for (const [x0, y0, x1, y1] of edges) line(x0, y0, x1, y1, "rgba(0,0,0,0.35)", 2.5);
+        for (const [x0, y0, x1, y1] of edges) line(x0, y0, x1, y1, "rgba(255,255,255,0.55)", 1);
+        for (const [x0, y0, x1, y1] of centers) line(x0, y0, x1, y1, "rgba(0,0,0,0.35)", 2.5);
+        for (const [x0, y0, x1, y1] of centers) line(x0, y0, x1, y1, "rgba(255,213,79,0.65)", 1);
         ctx.restore();
     }
 
@@ -813,31 +791,6 @@ function createBoard(node) {
         if (!state.pointer || state.move || state.panDrag || !state.layout) return;
         const px = state.pointer.clientX - rect.left;
         const py = state.pointer.clientY - rect.top;
-        // 只有贴着输出边界时才预览候选框；否则在空白处悬停会冒出一个看起很怪的大框。
-        const edges = edgesAt(pointOf(state.pointer), true);
-        if (edges.length && !state.drag) {
-            const candidate = constrain(valuesWithPointer(state.pointer, edges), imageWidth(), imageHeight(), {
-                ratio: ratioSelect.value,
-                edges,
-                symmetric: state.pointer.shiftKey,
-            });
-            const layout = state.layout;
-            const sourceLeft = layout.x + values.left * layout.scale;
-            const sourceTop = layout.y + values.top * layout.scale;
-            const sourceRight = sourceLeft + layout.iw * layout.scale;
-            const sourceBottom = sourceTop + layout.ih * layout.scale;
-            ctx.save();
-            ctx.strokeStyle = "#4dd0e1";
-            ctx.lineWidth = 1;
-            ctx.setLineDash([4, 3]);
-            ctx.strokeRect(
-                sourceLeft - candidate.left * layout.scale,
-                sourceTop - candidate.top * layout.scale,
-                (candidate.left + layout.iw + candidate.right) * layout.scale,
-                (candidate.top + layout.ih + candidate.bottom) * layout.scale,
-            );
-            ctx.restore();
-        }
         ctx.save();
         ctx.globalCompositeOperation = "difference";
         ctx.strokeStyle = "#ffffff";
@@ -1201,6 +1154,27 @@ function createBoard(node) {
         scheduleDisplayRefresh();
     });
     resizeObserver.observe(viewport);
+    resizeObserver.observe(root);
+
+    // ComfyUI 画布缩放靠 CSS transform 改变节点在屏幕上的大小，ResizeObserver 不会触发；
+    // 监听祖先元素的 style/class 变化，屏幕尺寸一变就按新尺寸重绘，避免旧画面被拉伸变糊。
+    const transformObserver = new MutationObserver(() => {
+        if (state.disposed) return;
+        const r = viewport.getBoundingClientRect();
+        const signature = `${Math.round(r.width)}x${Math.round(r.height)}@${Math.round(r.left)},${Math.round(r.top)}`;
+        if (signature !== state.rectSignature) {
+            state.rectSignature = signature;
+            scheduleDisplayRefresh();
+        }
+    });
+
+    function ensureTransformObserver() {
+        if (state.transformObserved || !root.isConnected) return;
+        for (let el = root; el; el = el.parentElement) {
+            transformObserver.observe(el, { attributes: true, attributeFilter: ["style", "class"] });
+        }
+        state.transformObserved = true;
+    }
 
     function scheduleDisplayRefresh() {
         if (state.disposed || state.displayFrame) return;
@@ -1210,6 +1184,7 @@ function createBoard(node) {
         });
     }
     window.addEventListener("resize", scheduleDisplayRefresh);
+    document.addEventListener("visibilitychange", scheduleDisplayRefresh);
 
     const originalConnections = node.onConnectionsChange;
     node.onConnectionsChange = function (type, index) {
@@ -1244,10 +1219,12 @@ function createBoard(node) {
             BOARDS.delete(board);
             for (const type of navigationEvents) document.removeEventListener(type, captureNavigation, true);
             window.removeEventListener("resize", scheduleDisplayRefresh);
+            document.removeEventListener("visibilitychange", scheduleDisplayRefresh);
             cancelAnimationFrame(state.displayFrame);
             cancelAnimationFrame(state.hoverFrame);
             if (state.mountFrame) cancelAnimationFrame(state.mountFrame);
             resizeObserver.disconnect();
+            transformObserver.disconnect();
             state.image = null;
             root.remove();
             canvas.width = 0;

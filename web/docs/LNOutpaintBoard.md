@@ -38,6 +38,10 @@ number widgets are available.
   (this keeps integer pixels and skips the 90% crop guard on the backend).
 - Wheel zooms, middle-drag pans. `Reload` re-reads the upstream preview, `Reset` clears all
   four sides, and the ratio menu locks the output aspect ratio.
+- Dashed guide lines mark the source image edges extended across the preview (white) and the
+  source center cross (amber) for position and alignment reference.
+- Switching between percent and pixel units converts the widget values automatically; the
+  padded amount stays the same.
 
 The preview is taken from, in order: the upstream `Load Image` file, the most recent
 execution output of any other upstream node, or a hint to run the graph once. The board
