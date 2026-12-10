@@ -3,7 +3,7 @@ import { app } from "../../scripts/app.js";
 const GPT_IMAGE_NODE_ID = "LNGPTImage2";
 const PACKAGE_BADGE_NAME = "ComfyUI-LN";
 const SHORT_PACKAGE_BADGE_NAME = "LN";
-// 全部 17 个 LN 节点，与 nodes/*.py 的 node_id 一一对应。
+// 全部 21 个 LN 节点，与 nodes/*.py 的 node_id 一一对应。
 const BRANDED_NODE_IDS = new Set([
     GPT_IMAGE_NODE_ID,
     "LNFaceAlign",
@@ -25,6 +25,7 @@ const BRANDED_NODE_IDS = new Set([
     "LNStitcher",
     "LNStitcherBoundingBox",
     "LNTextAdder",
+    "LNWatermark",
 ]);
 const wrappedBadgeGetters = new WeakSet();
 

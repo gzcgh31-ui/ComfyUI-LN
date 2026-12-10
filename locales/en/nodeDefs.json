@@ -800,16 +800,8 @@
   },
   "LNSlider": {
     "display_name": "LN-Slider",
-    "description": "A slider value node: drag the slider to output a number. Integer type steps by 1, float type steps by 0.05 with two decimals; both the integer and float outputs always carry a value.",
+    "description": "Float slider node: drag the slider to output a float value in 0.05 steps with two decimals. The minimum/maximum inputs set the slider range and are swapped automatically when reversed.",
     "inputs": {
-      "value_type": {
-        "name": "Type",
-        "tooltip": "\"Integer\": the slider changes by 1 and the value is an integer. \"Float\": the slider changes by 0.05 and the value keeps two decimals. Switching type rounds/snaps the current value to the new type; the range is unchanged.",
-        "options": {
-          "整数": "Integer",
-          "浮点": "Float"
-        }
-      },
       "min_value": {
         "name": "Minimum",
         "tooltip": "Lower bound of the slider. Swapped automatically when greater than the maximum."
@@ -820,17 +812,13 @@
       },
       "value": {
         "name": "Value",
-        "tooltip": "Drag the slider or type a value; the range comes from minimum/maximum. Integer type steps by 1, float type by 0.05."
+        "tooltip": "Drag the slider or type a value; the range comes from minimum/maximum and each step is 0.05."
       }
     },
     "outputs": {
       "0": {
-        "name": "Integer",
-        "tooltip": "Integer value. In float mode, the current value rounded to the nearest integer."
-      },
-      "1": {
         "name": "Float",
-        "tooltip": "Float value. In integer mode, the current integer as a float."
+        "tooltip": "The slider value, snapped to a multiple of 0.05 and clamped to the minimum/maximum range."
       }
     }
   },
@@ -948,6 +936,88 @@
       "2": {
         "name": "Mask Batch",
         "tooltip": "One full-image mask per target; empty batch when nothing is detected."
+      }
+    }
+  },
+  "LNWatermark": {
+    "display_name": "LN-Watermark",
+    "description": "Add a text or image watermark: connect Watermark Image for an image watermark, otherwise a text watermark is used. Text size is a percentage of the base height; image watermarks scale by their own size. Supports position, offsets, rotation, text tiling and opacity; batches are processed frame by frame.",
+    "inputs": {
+      "image": {
+        "name": "Image",
+        "tooltip": "The image to watermark."
+      },
+      "text": {
+        "name": "Watermark Text",
+        "tooltip": "Text watermark content. Ignored when Watermark Image is connected; empty adds no watermark."
+      },
+      "font": {
+        "name": "Font",
+        "tooltip": "Font for the text watermark; lists only fonts in the plugin fonts/ folder, downloading a default font on first use when empty."
+      },
+      "size_percent": {
+        "name": "Size Percent",
+        "tooltip": "Text: font size = base height x percent. Image: scaled by its own size (100 = original). 0 adds no watermark."
+      },
+      "opacity": {
+        "name": "Opacity",
+        "tooltip": "Watermark opacity in percent: 0 fully transparent, 100 fully opaque. Image watermarks scale their own alpha by this ratio."
+      },
+      "horizontal": {
+        "name": "Horizontal Position",
+        "tooltip": "Horizontal position: centered, left, or right. Ignored when tiling.",
+        "options": {
+          "居中": "Center",
+          "靠左": "Left",
+          "靠右": "Right"
+        }
+      },
+      "vertical": {
+        "name": "Vertical Position",
+        "tooltip": "Vertical position: centered, top, or bottom. Ignored when tiling.",
+        "options": {
+          "居中": "Center",
+          "靠上": "Top",
+          "靠下": "Bottom"
+        }
+      },
+      "x_offset_percent": {
+        "name": "X Offset Percent",
+        "tooltip": "Horizontal offset as a percent of base width: inward at the edges, rightward when centered. Ignored when tiling."
+      },
+      "y_offset_percent": {
+        "name": "Y Offset Percent",
+        "tooltip": "Vertical offset as a percent of base height: inward at the edges, downward when centered. Ignored when tiling."
+      },
+      "color": {
+        "name": "Text Color",
+        "tooltip": "Text watermark color (color picker). Ignored when Watermark Image is connected."
+      },
+      "tile": {
+        "name": "Tile Watermark",
+        "tooltip": "Tile the text watermark in a grid over the whole image (each block rotated individually); position and offsets are ignored. Image watermarks do not tile."
+      },
+      "angle": {
+        "name": "Angle",
+        "tooltip": "Watermark rotation in degrees; positive is counter-clockwise."
+      },
+      "spacing_percent": {
+        "name": "Tile Spacing",
+        "tooltip": "Gap between tiled blocks as a percent of base height (same horizontally and vertically). Ignored when not tiling."
+      },
+      "output_alpha": {
+        "name": "Output Alpha",
+        "tooltip": "Off: output RGB without alpha. On: output RGBA keeping the base image alpha."
+      },
+      "watermark_image": {
+        "name": "Watermark Image",
+        "tooltip": "Optional: connect to use an image watermark instead (text, font, color, tiling and spacing are ignored). Paired cyclically per batch frame."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Image",
+        "tooltip": "The watermarked image; batches are processed frame by frame."
       }
     }
   }

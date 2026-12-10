@@ -13,18 +13,15 @@ function numberOf(widget, fallback) {
 }
 
 /**
- * 让数值滑杆跟随「类型 / 最小值 / 最大值」：
- * 整数类型步进 1、显示整数；浮点类型步进 0.05、显示两位小数；
- * 滑杆范围取最小值/最大值（顺序写反时自动互换），数值钳制进范围。
+ * 让数值滑条跟随「最小值 / 最大值」：步进固定 0.05、显示两位小数，
+ * 滑条范围取最小值/最大值（顺序写反时自动互换），数值钳制进范围并吸附到 0.05。
  */
 function syncSlider(node) {
-    const typeWidget = widgetOf(node, "value_type");
     const minWidget = widgetOf(node, "min_value");
     const maxWidget = widgetOf(node, "max_value");
     const valueWidget = widgetOf(node, "value");
-    if (!typeWidget || !minWidget || !maxWidget || !valueWidget) return;
+    if (!minWidget || !maxWidget || !valueWidget) return;
 
-    const isInt = typeWidget.value === "整数";
     let lo = numberOf(minWidget, 0);
     let hi = numberOf(maxWidget, 1);
     if (lo > hi) [lo, hi] = [hi, lo];
@@ -32,11 +29,11 @@ function syncSlider(node) {
     valueWidget.options ??= {};
     valueWidget.options.min = lo;
     valueWidget.options.max = hi;
-    valueWidget.options.step = isInt ? 1 : FLOAT_STEP;
-    valueWidget.options.precision = isInt ? 0 : 2;
+    valueWidget.options.step = FLOAT_STEP;
+    valueWidget.options.precision = 2;
 
     let value = Math.min(Math.max(numberOf(valueWidget, lo), lo), hi);
-    value = isInt ? Math.round(value) : Math.round(Math.round(value / FLOAT_STEP) * FLOAT_STEP * 100) / 100;
+    value = Math.round(Math.round(value / FLOAT_STEP) * FLOAT_STEP * 100) / 100;
     value = Math.min(Math.max(value, lo), hi);
     if (valueWidget.value !== value) {
         valueWidget.value = value;
@@ -48,7 +45,7 @@ function attachSlider(node) {
     if (!node || (node.comfyClass ?? node.type) !== NODE_ID || node.__lnSliderAttached) return;
     node.__lnSliderAttached = true;
 
-    for (const name of ["value_type", "min_value", "max_value", "value"]) {
+    for (const name of ["min_value", "max_value", "value"]) {
         const widget = widgetOf(node, name);
         if (!widget) continue;
         const original = widget.callback;
@@ -62,7 +59,7 @@ function attachSlider(node) {
     const originalWidgetChanged = node.onWidgetChanged;
     node.onWidgetChanged = function (name) {
         const result = originalWidgetChanged?.apply(this, arguments);
-        if (["value_type", "min_value", "max_value", "value"].includes(name)) syncSlider(node);
+        if (["min_value", "max_value", "value"].includes(name)) syncSlider(node);
         return result;
     };
 

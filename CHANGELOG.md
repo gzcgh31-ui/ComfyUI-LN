@@ -1,5 +1,10 @@
 # ComfyUI-LN 更新说明
 
+## v3.7.0
+
+- LN-滑条（原 LN-滑杆）：删除整数类型与整数输出，只保留浮点输出（步进 0.05），节点改名为 LN-滑条。
+- 新增 LN-图像水印（LN/图像）：参考孤海-图像添加水印，文字/图片水印二选一，支持位置、偏移、旋转、文字平铺、不透明度与输出透明通道开关；批量逐帧处理；不透明度按真实比例作用；大小为 0 或文字为空时原样输出。
+
 ## v3.6.1
 
 - 依赖修正：移除 opencv-python-headless。LN 只在遮罩扩张/收缩时用到 cv2，且已有 scipy 后备算法；cv2 由 mediapipe（opencv-contrib-python）与 ultralytics（opencv-python）提供，LN 再单独声明 headless 版会造成三家互相覆盖同一 cv2 文件。功能不变，安装少装一个包。

@@ -20,6 +20,7 @@ from .slider import LNSlider
 from .stitcher import LNStitcher
 from .stitcher_bounding_box import LNStitcherBoundingBox
 from .text_adder import LNTextAdder
+from .watermark import LNWatermark
 
 
 NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
@@ -43,6 +44,7 @@ NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
     LNStitcher,
     LNStitcherBoundingBox,
     LNTextAdder,
+    LNWatermark,
 )
 
 
@@ -67,5 +69,6 @@ __all__ = [
     "LNStitcher",
     "LNStitcherBoundingBox",
     "LNTextAdder",
+    "LNWatermark",
     "NODE_CLASSES",
 ]
