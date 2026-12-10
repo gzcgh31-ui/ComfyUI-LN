@@ -65,3 +65,19 @@ which permits use, study, modification and redistribution.
   (https://github.com/rsms/inter), SIL Open Font License 1.1.
 - Bebas Neue — Copyright 2014 The Bebas Neue Project Authors
   (https://github.com/dharmatype/Bebas-Neue), SIL Open Font License 1.1.
+
+## Detection / segmentation libraries and models (v3.6.0)
+
+- **ultralytics** (YOLO inference library): AGPL-3.0, installed as a Python
+  dependency; no ultralytics code is included in this plugin.
+- **segment-anything** (SAM inference library): Apache License 2.0.
+- **SAM model weights** (sam_vit_b/vit_l/vit_h, downloaded on first use from
+  Meta's public URLs): Apache License 2.0.
+- **MobileSAM weights**: Apache License 2.0.
+- **YOLO default weights** (face_yolov8m.pt, hand_yolov8s.pt,
+  person_yolov8m-seg.pt, downloaded on first use from the Bingsu/adetailer
+  Hugging Face repository): AGPL-3.0 (Ultralytics YOLOv8 weights).
+- Node behavior and data contracts (BBOX_DETECTOR / SEGM_DETECTOR /
+  SAM_MODEL / SEGS) follow ComfyUI-Impact-Pack / ComfyUI-Impact-Subpack
+  (GPL-3.0) for interoperability; the implementation in this plugin is
+  written independently and contains no Impact Pack code.

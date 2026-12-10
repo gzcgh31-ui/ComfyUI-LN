@@ -24,6 +24,10 @@ A personal ComfyUI V3 multi-node pack. All nodes live under the `LN` root catego
 | LN-Mask Area Condition | `LN/遮罩` | Boolean conditions from mask area percentage |
 | LN-Is Empty | `LN/工具` | Test whether any input is empty |
 | LN-Random Seed | `LN/工具` | Random seed with fixed/randomize/increment modes |
+| LN-Slider | `LN/工具` | Slider value with switchable integer/float type (float step 0.05) |
+| LN-DetectorLoader | `LN/检测分割` | YOLO detector loader (Impact-compatible BBOX/SEGM_DETECTOR) |
+| LN-SamLoader | `LN/检测分割` | SAM model loader (SAM1/MobileSAM/SAM2/SAM3, Impact-compatible SAM_MODEL) |
+| LN-SimpleSegDetector | `LN/检测分割` | Simple Seg detection (Impact SimpleDetector flow; SEGS + masks) |
 
 ## Install
 

@@ -797,5 +797,158 @@
         "tooltip": "Rotation applied per frame in degrees (counterclockwise on screen); 0 for frames without a face."
       }
     }
+  },
+  "LNSlider": {
+    "display_name": "LN-Slider",
+    "description": "A slider value node: drag the slider to output a number. Integer type steps by 1, float type steps by 0.05 with two decimals; both the integer and float outputs always carry a value.",
+    "inputs": {
+      "value_type": {
+        "name": "Type",
+        "tooltip": "\"Integer\": the slider changes by 1 and the value is an integer. \"Float\": the slider changes by 0.05 and the value keeps two decimals. Switching type rounds/snaps the current value to the new type; the range is unchanged.",
+        "options": {
+          "整数": "Integer",
+          "浮点": "Float"
+        }
+      },
+      "min_value": {
+        "name": "Minimum",
+        "tooltip": "Lower bound of the slider. Swapped automatically when greater than the maximum."
+      },
+      "max_value": {
+        "name": "Maximum",
+        "tooltip": "Upper bound of the slider. Swapped automatically when smaller than the minimum."
+      },
+      "value": {
+        "name": "Value",
+        "tooltip": "Drag the slider or type a value; the range comes from minimum/maximum. Integer type steps by 1, float type by 0.05."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Integer",
+        "tooltip": "Integer value. In float mode, the current value rounded to the nearest integer."
+      },
+      "1": {
+        "name": "Float",
+        "tooltip": "Float value. In integer mode, the current integer as a float."
+      }
+    }
+  },
+  "LNDetectorLoader": {
+    "display_name": "LN-DetectorLoader",
+    "description": "Loads a YOLO detection model (same usage as Impact Pack's UltralyticsDetectorProvider): models live in ComfyUI/models/ultralytics/bbox (detection) or models/ultralytics/segm (segmentation). A bbox model outputs only a bbox detector; a segm model outputs both bbox and segm detectors sharing one model. Outputs use Impact Pack's BBOX_DETECTOR / SEGM_DETECTOR types and can feed Impact Detailer nodes. When the folders are empty, default models (face/hand/person) download on first run.",
+    "inputs": {
+      "model_name": {
+        "name": "Model",
+        "tooltip": "YOLO model file: names starting with bbox/ are detection models (boxes only), segm/ are segmentation models (boxes plus pixel masks). Put model files in ComfyUI/models/ultralytics/bbox and models/ultralytics/segm and restart ComfyUI to refresh the list. Default models download on first run when the list is empty."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Bbox Detector",
+        "tooltip": "Box detector producing SEGS with rectangle masks."
+      },
+      "1": {
+        "name": "Segm Detector",
+        "tooltip": "Segmentation detector producing SEGS with pixel masks. Placeholder (no detections) for bbox models."
+      }
+    }
+  },
+  "LNSamLoader": {
+    "display_name": "LN-SamLoader",
+    "description": "Loads a SAM (Segment Anything) model (same usage as Impact Pack's SAMLoader): models live in ComfyUI/models/sams. Supports SAM1 (vit_b/vit_l/vit_h by filename), MobileSAM, SAM2/SAM2.1 (needs the sam2 library) and SAM3 (filenames starting with sam3, needs a recent ComfyUI). The output uses Impact Pack's SAM_MODEL type and can feed Impact SAMDetector nodes. When the folder is empty, sam_vit_b (about 375MB) downloads on first run.",
+    "inputs": {
+      "model_name": {
+        "name": "Model",
+        "tooltip": "SAM model file in ComfyUI/models/sams: filenames containing vit_h load as vit_h, vit_l as vit_l, others as vit_b; MobileSAM weights are detected by content; the 8 official sam2 filenames load as SAM2; filenames starting with sam3 load as SAM3 (also searched in models/checkpoints). Restart ComfyUI to refresh the list after adding models."
+      },
+      "device_mode": {
+        "name": "Device Mode",
+        "tooltip": "AUTO: moves the model to VRAM only while detecting, then releases it; Prefer GPU: keeps it on the GPU when possible; CPU: CPU only. SAM3 is placed by ComfyUI itself and ignores this setting.",
+        "options": {
+          "AUTO": "AUTO",
+          "Prefer GPU": "Prefer GPU",
+          "CPU": "CPU"
+        }
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "SAM Model",
+        "tooltip": "SAM model for LN-SimpleSegDetector or Impact SAMDetector nodes."
+      }
+    }
+  },
+  "LNSimpleSegDetector": {
+    "display_name": "LN-SimpleSegDetector",
+    "description": "Simple Seg detection (same flow as Impact Pack's SimpleDetectorForEach): the bbox detector produces SEGS first, then masks are refined by what is connected — a SAM model refines masks per box, otherwise a segm detector refines them, and when bbox and segm come from the same segm model the segm result is used directly. Outputs SEGS (Impact format, feeds Detailer nodes), a combined mask and a mask batch. Image batches are not supported (same as Impact).",
+    "inputs": {
+      "bbox_detector": {
+        "name": "Bbox Detector",
+        "tooltip": "Bbox detector from LN-DetectorLoader (or Impact's UltralyticsDetectorProvider)."
+      },
+      "image": {
+        "name": "Image",
+        "tooltip": "Image to detect in. Batches are rejected (same as Impact Pack)."
+      },
+      "bbox_threshold": {
+        "name": "Bbox Threshold",
+        "tooltip": "Confidence floor for bbox detection. 0.3-0.5 is typical for faces/people."
+      },
+      "bbox_dilation": {
+        "name": "Bbox Dilation",
+        "tooltip": "Dilation (positive) or erosion (negative) of the bbox-stage rectangle masks, square kernel (each side grows by about half the value)."
+      },
+      "crop_factor": {
+        "name": "Crop Factor",
+        "tooltip": "Crop region size relative to the detection box (3.0 = 3x box width/height, centered, clamped into the image). Detailer nodes crop with this region."
+      },
+      "drop_size": {
+        "name": "Drop Size",
+        "tooltip": "Boxes whose width or height is not larger than this are dropped."
+      },
+      "sub_threshold": {
+        "name": "Sub Threshold",
+        "tooltip": "Second-stage threshold: SAM mask score floor (falls back to the best mask), or segm detection confidence."
+      },
+      "sub_dilation": {
+        "name": "Sub Dilation",
+        "tooltip": "Second-stage mask dilation/erosion."
+      },
+      "sub_bbox_expansion": {
+        "name": "SAM Bbox Expansion",
+        "tooltip": "SAM path only: expands the prompt box by this many pixels per side."
+      },
+      "sam_mask_hint_threshold": {
+        "name": "SAM Hint Threshold",
+        "tooltip": "Kept for Impact interface parity; the SAM hint here is fixed to center point plus box, so it currently has no effect."
+      },
+      "post_dilation": {
+        "name": "Post Dilation",
+        "tooltip": "Final dilation/erosion applied to each SEG mask inside its crop region."
+      },
+      "sam_model_opt": {
+        "name": "SAM Model (optional)",
+        "tooltip": "Optional SAM model from LN-SamLoader. When connected, SAM refines the masks (takes priority over the segm detector)."
+      },
+      "segm_detector_opt": {
+        "name": "Segm Detector (optional)",
+        "tooltip": "Optional segm detector from LN-DetectorLoader. Refines masks when no SAM is connected; used directly when it shares the bbox detector's model."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "segs",
+        "tooltip": "Detections in Impact format (cropped image/mask, confidence, crop region, bbox, label)."
+      },
+      "1": {
+        "name": "Combined Mask",
+        "tooltip": "All target masks combined into one full-image mask."
+      },
+      "2": {
+        "name": "Mask Batch",
+        "tooltip": "One full-image mask per target; empty batch when nothing is detected."
+      }
+    }
   }
 }

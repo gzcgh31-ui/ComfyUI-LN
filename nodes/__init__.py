@@ -1,5 +1,6 @@
 from comfy_api.latest import io
 
+from .detector_loader import LNDetectorLoader
 from .face_align import LNFaceAlign
 from .face_rectify import LNFaceRectify
 from .gpt_image import LNGPTImage2
@@ -13,12 +14,16 @@ from .mask_crop import LNMaskCrop
 from .outpaint_board import LNOutpaintBoard
 from .random_seed import LNRandomSeed
 from .remove_solid_color_background import LNRemoveSolidColorBackground
+from .sam_loader import LNSamLoader
+from .simple_seg_detector import LNSimpleSegDetector
+from .slider import LNSlider
 from .stitcher import LNStitcher
 from .stitcher_bounding_box import LNStitcherBoundingBox
 from .text_adder import LNTextAdder
 
 
 NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
+    LNDetectorLoader,
     LNFaceAlign,
     LNFaceRectify,
     LNGPTImage2,
@@ -32,6 +37,9 @@ NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
     LNOutpaintBoard,
     LNRandomSeed,
     LNRemoveSolidColorBackground,
+    LNSamLoader,
+    LNSimpleSegDetector,
+    LNSlider,
     LNStitcher,
     LNStitcherBoundingBox,
     LNTextAdder,
@@ -39,6 +47,7 @@ NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
 
 
 __all__ = [
+    "LNDetectorLoader",
     "LNFaceAlign",
     "LNFaceRectify",
     "LNGPTImage2",
@@ -52,6 +61,9 @@ __all__ = [
     "LNOutpaintBoard",
     "LNRandomSeed",
     "LNRemoveSolidColorBackground",
+    "LNSamLoader",
+    "LNSimpleSegDetector",
+    "LNSlider",
     "LNStitcher",
     "LNStitcherBoundingBox",
     "LNTextAdder",

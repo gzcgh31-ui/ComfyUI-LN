@@ -1,5 +1,25 @@
 # ComfyUI-LN 更新说明
 
+## v3.6.0
+
+- 新增检测分割三件套（按 Impact Pack / Impact Subpack 的成熟设计复现，类型与 SEGS 格式与 Impact 一致，可混用）：
+  - LN-检测加载器：YOLO 模型下拉（bbox/ 与 segm/），输出 BBOX_DETECTOR 与 SEGM_DETECTOR；模型目录为空时首次运行自动下载人脸/手部/人体默认模型。
+  - LN-SAM加载器：SAM 模型下拉与设备模式（AUTO/Prefer GPU/CPU），输出 SAM_MODEL；支持 SAM1、MobileSAM、SAM2/SAM2.1（需 sam2 库）、SAM3（需新版 ComfyUI）；为空时首次运行自动下载 sam_vit_b（约 375MB）。
+  - LN-简易Seg检测：Impact SimpleDetectorForEach 流程（bbox 检测 → SAM/segm 细化 → 后扩张），输出 SEGS、合并遮罩、遮罩批量；不支持批量图像。
+- 新增依赖：ultralytics、segment-anything、opencv-python-headless、kornia（安装工具自动安装）。
+
+## v3.5.0
+
+- 新增 LN-滑杆（LN/工具）：可切换整数/浮点类型，整数步进 1、浮点步进 0.05；最小值/最大值决定范围（自动互换反置边界）；整数与浮点两个输出口始终有值，切换类型不断线。
+
+## v3.4.5
+
+- LN-外补画板：虚线参考线只在拖动原图时显示，中心十字改为标记输出框中心。
+
+## v3.4.4
+
+- LN-外补画板显示修复：移除四边数字、原图边框描边、悬停候选虚线框与中心圆圈；新增虚线参考线（原图四边延伸线与中心十字）；切换百分比/像素单位时自动换算数值保持外补量不变；画布缩放（CSS transform）时自动重绘，解决显示框拉伸模糊。
+
 ## v3.4.3
 
 - LN-文字添加：fonts/ 为空时首次使用自动下载默认字体（思源黑体-常规，约 16MB，每个进程只尝试一次）；下载失败回退 PIL 内置字体并在控制台提示。安装工具相应精简为只做 git 拉取与 requirements 安装。
