@@ -1,5 +1,9 @@
 # ComfyUI-LN 更新说明
 
+## v3.6.1
+
+- 依赖修正：移除 opencv-python-headless。LN 只在遮罩扩张/收缩时用到 cv2，且已有 scipy 后备算法；cv2 由 mediapipe（opencv-contrib-python）与 ultralytics（opencv-python）提供，LN 再单独声明 headless 版会造成三家互相覆盖同一 cv2 文件。功能不变，安装少装一个包。
+
 ## v3.6.0
 
 - 新增检测分割三件套（按 Impact Pack / Impact Subpack 的成熟设计复现，类型与 SEGS 格式与 Impact 一致，可混用）：
