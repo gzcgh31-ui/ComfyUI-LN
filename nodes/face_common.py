@@ -1,15 +1,13 @@
 """人脸检测与几何变换的共享基础（供 LN-人脸自动矫正、LN-面部对齐共用）。
 
-检测优先使用 MediaPipe FaceLandmarker（478 点人脸网格，含脸轮廓与虹膜
-中心，对齐质量最好）；MediaPipe 不可用（未安装、模型下载失败、原生库
-加载失败）时自动回退到 dlib 正脸检测器 + 5 点关键点模型。两条路径的
-库都只在真正执行节点时惰性导入：缺失时插件其余节点照常加载，人脸
-节点给出明确的安装提示。
+检测使用 MediaPipe FaceLandmarker（478 点人脸网格，含脸轮廓与虹膜
+中心）。横置/倒置照片按 0°/90°/180°/270° 四方向搜索朝向；小脸在
+四方向都检不出时放大一倍重试。mediapipe 只在真正执行节点时惰性
+导入：未安装时插件其余节点照常加载，人脸节点给出明确的安装提示。
 """
 
 from __future__ import annotations
 
-import bz2
 import math
 import threading
 import urllib.request
@@ -19,44 +17,10 @@ from typing import NamedTuple
 import numpy as np
 from scipy import ndimage
 
-MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "shape_predictor_5_face_landmarks.dat"
-MODEL_URLS = (
-    "https://github.com/davisking/dlib-models/raw/master/shape_predictor_5_face_landmarks.dat.bz2",
-    "http://dlib.net/files/shape_predictor_5_face_landmarks.dat.bz2",
-)
-
 MP_MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "face_landmarker.task"
 MP_MODEL_URLS = (
     "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
 )
-
-
-def download_model(destination: Path = MODEL_PATH) -> Path:
-    """从 dlib 官方地址下载 5 点关键点模型并解压到 destination。
-
-    GitHub 仓库不随包分发模型二进制：ComfyUI-Manager 安装时会运行
-    install.py 下载；手动安装时本函数在首次使用人脸节点时自动下载。
-    """
-    destination.parent.mkdir(parents=True, exist_ok=True)
-    last_error: Exception | None = None
-    for url in MODEL_URLS:
-        try:
-            with urllib.request.urlopen(url, timeout=120) as response:
-                compressed = response.read()
-            data = bz2.decompress(compressed)
-            if len(data) < 1_000_000:
-                raise ValueError(f"下载的模型文件异常（{len(data)} 字节）")
-            temporary = destination.with_suffix(".dat.tmp")
-            temporary.write_bytes(data)
-            temporary.replace(destination)
-            return destination
-        except Exception as error:  # noqa: BLE001 - 汇总各镜像错误后统一报错
-            last_error = error
-    raise RuntimeError(
-        "人脸关键点模型下载失败，请检查网络后重试，或手动下载 "
-        "http://dlib.net/files/shape_predictor_5_face_landmarks.dat.bz2 "
-        f"解压后放到 {destination}。原始错误：{last_error}"
-    )
 
 
 def download_mp_model(destination: Path = MP_MODEL_PATH) -> Path:
@@ -84,9 +48,8 @@ def download_mp_model(destination: Path = MP_MODEL_PATH) -> Path:
 class FaceLandmarks(NamedTuple):
     """一张脸的关键几何量，坐标均为图像像素坐标 (x, y)，y 向下。
 
-    contour/mouth/chin/roll 仅 MediaPipe 路径提供；dlib 回退路径为 None。
-    area 对 MediaPipe 是脸轮廓多边形面积，对 dlib 是检测框面积。
-    center 对 MediaPipe 是轮廓外接框中心，对 dlib 是检测框中心。
+    area 为脸轮廓多边形面积，center 为轮廓外接框中心，
+    roll 为多对左右对称点倾角的中位数。
     """
 
     area: float
@@ -100,57 +63,7 @@ class FaceLandmarks(NamedTuple):
     mouth_right: tuple[float, float] | None = None
     chin: tuple[float, float] | None = None
     roll: float | None = None
-    source: str = "dlib"
-
-
-_detector_lock = threading.Lock()
-_detector_cache: tuple | None = None
-
-
-def load_detector() -> tuple:
-    """惰性加载 dlib 检测器与 5 点关键点模型，进程内只加载一次。"""
-    global _detector_cache
-    if _detector_cache is not None:
-        return _detector_cache
-    with _detector_lock:
-        if _detector_cache is not None:
-            return _detector_cache
-        try:
-            import dlib
-        except ImportError as error:
-            raise RuntimeError(
-                "LN 人脸节点需要 dlib 库：请在 ComfyUI 的 Python 环境中执行 "
-                "pip install dlib-bin（Windows）或 pip install dlib，重启 ComfyUI 后再试"
-            ) from error
-        if not MODEL_PATH.is_file():
-            download_model(MODEL_PATH)
-        detector = dlib.get_frontal_face_detector()
-        predictor = dlib.shape_predictor(str(MODEL_PATH))
-        _detector_cache = (detector, predictor)
-        return _detector_cache
-
-
-def run_detector(gray_u8: np.ndarray, upsample: int) -> list[FaceLandmarks]:
-    """在灰度图上检测人脸并取 5 点关键点；眼点按图像左右排序。"""
-    detector, predictor = load_detector()
-    faces: list[FaceLandmarks] = []
-    for rect in detector(gray_u8, upsample):
-        shape = predictor(gray_u8, rect)
-        points = [(float(shape.part(i).x), float(shape.part(i).y)) for i in range(5)]
-        eye_a = ((points[0][0] + points[1][0]) / 2.0, (points[0][1] + points[1][1]) / 2.0)
-        eye_b = ((points[2][0] + points[3][0]) / 2.0, (points[2][1] + points[3][1]) / 2.0)
-        left, right = (eye_a, eye_b) if eye_a[0] <= eye_b[0] else (eye_b, eye_a)
-        faces.append(
-            FaceLandmarks(
-                area=float(rect.width() * rect.height()),
-                center=((rect.left() + rect.right()) / 2.0, (rect.top() + rect.bottom()) / 2.0),
-                left_eye=left,
-                right_eye=right,
-                nose=points[4],
-                box=(float(rect.left()), float(rect.top()), float(rect.right()), float(rect.bottom())),
-            )
-        )
-    return faces
+    source: str = "mediapipe"
 
 
 # MediaPipe FaceMesh 478 点索引（公开的拓扑定义）：
@@ -245,13 +158,27 @@ def _faces_from_mp_landmarks(
 _mp_lock = threading.Lock()
 _mp_cache = None
 _mp_unavailable = False
+_mp_warned = False
+
+
+def _warn_mp_unavailable(error: Exception) -> None:
+    """MediaPipe 不可用时在控制台打印一次警告，写明原因与修复方法。"""
+    global _mp_warned
+    if _mp_warned:
+        return
+    _mp_warned = True
+    print(
+        f"[ComfyUI-LN] 警告：MediaPipe 不可用（{error}），人脸节点无法运行。"
+        "请在 ComfyUI 的 Python 环境执行 pip install mediapipe 后重启 ComfyUI。",
+        flush=True,
+    )
 
 
 def load_mediapipe():
     """惰性加载 MediaPipe FaceLandmarker；任何失败都标记不可用并返回 None。
 
     失败原因包括未安装 mediapipe、原生库加载失败、模型下载失败；
-    调用方据此回退到 dlib 路径，绝不让 MediaPipe 问题弄崩节点。
+    调用方据此给出明确的安装提示。
     """
     global _mp_cache, _mp_unavailable
     if _mp_cache is not None:
@@ -279,14 +206,16 @@ def load_mediapipe():
                 min_tracking_confidence=0.5,
             )
             _mp_cache = (mp, vision.FaceLandmarker.create_from_options(options))
+            print("[ComfyUI-LN] MediaPipe 人脸检测已启用（478 点网格）", flush=True)
             return _mp_cache
-        except Exception:  # noqa: BLE001 - MediaPipe 不可用时回退 dlib
+        except Exception as error:  # noqa: BLE001 - 记录原因后由调用方报错
             _mp_unavailable = True
+            _warn_mp_unavailable(error)
             return None
 
 
 def run_mediapipe(rgb_u8: np.ndarray) -> list[FaceLandmarks] | None:
-    """用 MediaPipe 检测人脸；返回 None 表示 MediaPipe 不可用（应回退 dlib）。"""
+    """用 MediaPipe 检测人脸；返回 None 表示 MediaPipe 不可用。"""
     loaded = load_mediapipe()
     if loaded is None:
         return None
@@ -299,7 +228,8 @@ def run_mediapipe(rgb_u8: np.ndarray) -> list[FaceLandmarks] | None:
             [(float(p.x), float(p.y)) for p in face] for face in result.face_landmarks
         ]
         return _faces_from_mp_landmarks(landmarks_list, width, height)
-    except Exception:  # noqa: BLE001 - 检测异常时回退 dlib
+    except Exception as error:  # noqa: BLE001 - 检测异常时记录原因
+        _warn_mp_unavailable(error)
         return None
 
 
@@ -378,8 +308,8 @@ def _map_face_back(face: FaceLandmarks, quarter: int, shape: tuple[int, int]) ->
 def roll_degrees(face: FaceLandmarks) -> float:
     """人脸倾角（度）：右眼相对左眼的下沉为正。
 
-    MediaPipe 路径用多对左右对称点倾角的中位数（抗单点噪声）；
-    dlib 路径用双眼连线倾角。范围为 atan2 的 (-180, 180]。
+    用多对左右对称点倾角的中位数（抗单点噪声）；
+    范围为 atan2 的 (-180, 180]。
     """
     if face.roll is not None:
         return face.roll
@@ -416,137 +346,91 @@ def rotate_point_cw(point: tuple[float, float], shape: tuple[int, int]) -> tuple
     return (height - 1) - y, x
 
 
-def _refine_landmarks(gray_u8: np.ndarray, face: FaceLandmarks) -> FaceLandmarks:
-    """在人脸局部放大图上重检关键点，提高定位精度。
+def _scale_face(face: FaceLandmarks, factor: float) -> FaceLandmarks:
+    """把关键点坐标按 factor 缩放（放大重试后映射回原图尺度用）。"""
 
-    dlib 关键点精度受检测框影响：把人脸区域裁出并放大到约 384px 后
-    重新检测+定位，再映射回原坐标，能明显减小关键点抖动。任何失败
-    （裁剪区检不出脸、结果异常）都原样返回首次结果，绝不让精修
-    把已检出的脸弄丢。
-    """
-    try:
-        height, width = gray_u8.shape
-        if face.box is not None:
-            box_w = max(face.box[2] - face.box[0], 1.0)
-            box_h = max(face.box[3] - face.box[1], 1.0)
-        else:
-            box_w = box_h = max(math.sqrt(max(face.area, 1.0)), 1.0)
-        side = max(box_w, box_h)
-        crop_size = side * 2.2
-        cx, cy = face.center
-        x0 = int(max(0, round(cx - crop_size / 2.0)))
-        y0 = int(max(0, round(cy - crop_size / 2.0)))
-        x1 = int(min(width, round(cx + crop_size / 2.0)))
-        y1 = int(min(height, round(cy + crop_size / 2.0)))
-        if x1 - x0 < 32 or y1 - y0 < 32:
-            return face
-        crop = gray_u8[y0:y1, x0:x1]
-        scale = 1.0
-        target = 384
-        longest = max(crop.shape)
-        if longest < target:
-            scale = target / float(longest)
-            crop = np.clip(
-                ndimage.zoom(crop.astype(np.float32), scale, order=1), 0.0, 255.0
-            ).astype(np.uint8)
-        faces = run_detector(np.ascontiguousarray(crop), 0)
-        if not faces:
-            return face
-        expect = ((cx - x0) * scale, (cy - y0) * scale)
-        refined = min(
-            faces,
-            key=lambda f: (f.center[0] - expect[0]) ** 2 + (f.center[1] - expect[1]) ** 2,
+    def scale_point(point):
+        return (point[0] * factor, point[1] * factor)
+
+    box = None
+    if face.box is not None:
+        box = (
+            face.box[0] * factor,
+            face.box[1] * factor,
+            face.box[2] * factor,
+            face.box[3] * factor,
+        )
+    return FaceLandmarks(
+        area=face.area * factor * factor,
+        center=scale_point(face.center),
+        left_eye=scale_point(face.left_eye),
+        right_eye=scale_point(face.right_eye),
+        nose=scale_point(face.nose),
+        box=box,
+        contour=tuple(scale_point(p) for p in face.contour) if face.contour else None,
+        mouth_left=scale_point(face.mouth_left) if face.mouth_left else None,
+        mouth_right=scale_point(face.mouth_right) if face.mouth_right else None,
+        chin=scale_point(face.chin) if face.chin else None,
+        roll=face.roll,
+        source=face.source,
+    )
+
+
+def _require_mediapipe() -> None:
+    if load_mediapipe() is None:
+        raise RuntimeError(
+            "LN 人脸节点需要 mediapipe 库：请在 ComfyUI 的 Python 环境中执行 "
+            "pip install mediapipe，重启 ComfyUI 后再试"
         )
 
-        def back(point: tuple[float, float]) -> tuple[float, float]:
-            return (x0 + point[0] / scale, y0 + point[1] / scale)
 
-        eyes = sorted([back(refined.left_eye), back(refined.right_eye)], key=lambda p: p[0])
-        center = back(refined.center)
-        eye_distance_new = math.dist(eyes[0], eyes[1])
-        eye_distance_old = math.dist(face.left_eye, face.right_eye)
-        if eye_distance_old < 1.0 or not (0.6 <= eye_distance_new / eye_distance_old <= 1.67):
-            return face
-        if math.dist(center, face.center) > side * 0.6:
-            return face
-        box = None
-        if refined.box is not None:
-            box = (
-                x0 + refined.box[0] / scale,
-                y0 + refined.box[1] / scale,
-                x0 + refined.box[2] / scale,
-                y0 + refined.box[3] / scale,
-            )
-        return FaceLandmarks(
-            area=refined.area / (scale * scale),
-            center=center,
-            left_eye=eyes[0],
-            right_eye=eyes[1],
-            nose=back(refined.nose),
-            box=box,
-        )
-    except Exception:  # noqa: BLE001 - 精修失败时回退到首次检测结果
-        return face
-
-
-def detect_oriented_dlib(
-    gray_u8: np.ndarray, select_mode: str
+def _detect_mp_oriented(
+    rgb_u8: np.ndarray, select_mode: str
 ) -> tuple[int, FaceLandmarks, float] | None:
-    """dlib 四方向搜索人脸朝向，返回 (逆时针旋转次数, 旋转后坐标系关键点, 倾角)。
+    """四方向搜索人脸朝向，返回 (逆时针旋转次数, 旋转后坐标系关键点, 倾角)。
 
-    先查 0°：正立即采用（绝大多数照片在此命中，省三次检测）；
-    否则比较 90°/180°/270°，正立优先、倾角绝对值最小、转角最小。
-    四个方向都检不出时再放大一倍重试（小脸）。
-    选定人脸后做一次局部放大精修，提高关键点精度。
+    先查 0°（绝大多数照片在此命中）；检不出再查 90°/180°/270°，
+    多方向命中时取倾角绝对值最小者。四方向都检不出时把画面放大
+    一倍重试（小脸），关键点按比例映射回原尺度。
     """
-    for upsample in (0, 1):
-        candidates: list[tuple[int, FaceLandmarks, float, bool]] = []
+    _require_mediapipe()
+    for upscale in (1, 2):
+        if upscale == 1:
+            frame = rgb_u8
+        else:
+            if max(rgb_u8.shape[:2]) >= 4096:
+                break
+            frame = np.clip(
+                ndimage.zoom(rgb_u8.astype(np.float32), (2.0, 2.0, 1.0), order=1), 0.0, 255.0
+            ).astype(np.uint8)
+        candidates: list[tuple[int, FaceLandmarks, float]] = []
         for quarter in range(4):
-            oriented = np.rot90(gray_u8, quarter) if quarter else gray_u8
-            faces = run_detector(np.ascontiguousarray(oriented), upsample)
+            oriented = np.rot90(frame, quarter) if quarter else frame
+            faces = run_mediapipe(np.ascontiguousarray(oriented))
             if not faces:
                 continue
-            face = select_face(faces, oriented.shape, select_mode)
+            face = select_face(faces, oriented.shape[:2], select_mode)
             roll = roll_degrees(face)
-            upright = is_upright(face)
-            if quarter == 0 and upright:
-                face = _refine_landmarks(np.ascontiguousarray(oriented), face)
-                return 0, face, roll_degrees(face)
-            candidates.append((quarter, face, roll, upright))
+            if quarter == 0:
+                if upscale == 2:
+                    face = _scale_face(face, 0.5)
+                return 0, face, roll
+            candidates.append((quarter, face, roll))
         if candidates:
-            candidates.sort(key=lambda c: (not c[3], abs(c[2]), c[0]))
-            quarter, face, _, _ = candidates[0]
-            oriented = np.rot90(gray_u8, quarter) if quarter else gray_u8
-            face = _refine_landmarks(np.ascontiguousarray(oriented), face)
-            return quarter, face, roll_degrees(face)
+            candidates.sort(key=lambda c: (abs(c[2]), c[0]))
+            quarter, face, roll = candidates[0]
+            if upscale == 2:
+                face = _scale_face(face, 0.5)
+            return quarter, face, roll
     return None
 
 
 def detect_oriented(
     gray_u8: np.ndarray, select_mode: str
 ) -> tuple[int, FaceLandmarks, float] | None:
-    """搜索人脸朝向，返回 (逆时针旋转次数, 旋转后坐标系关键点, 倾角)。
-
-    优先 MediaPipe（倾角为多对对称点中位数）；MediaPipe 检不出时用
-    dlib 四方向搜索定朝向，再在扶正方向上重试 MediaPipe 拿富关键点，
-    仍失败才用 dlib 的 5 点结果。
-    """
+    """搜索人脸朝向，返回 (逆时针旋转次数, 旋转后坐标系关键点, 倾角)。"""
     rgb = np.repeat(gray_u8[..., None], 3, axis=-1)
-    mp_faces = run_mediapipe(np.ascontiguousarray(rgb))
-    if mp_faces:
-        face = select_face(mp_faces, gray_u8.shape, select_mode)
-        return 0, face, roll_degrees(face)
-    detected = detect_oriented_dlib(gray_u8, select_mode)
-    if detected is None:
-        return None
-    quarter, face, roll = detected
-    if quarter and mp_faces is not None:
-        oriented_rgb = np.ascontiguousarray(np.rot90(rgb, quarter))
-        mp_oriented = run_mediapipe(oriented_rgb)
-        if mp_oriented:
-            mp_face = select_face(mp_oriented, oriented_rgb.shape[:2], select_mode)
-            return quarter, mp_face, roll_degrees(mp_face)
-    return quarter, face, roll
+    return _detect_mp_oriented(np.ascontiguousarray(rgb), select_mode)
 
 
 def to_gray_u8(image: np.ndarray) -> np.ndarray:
@@ -566,27 +450,13 @@ def to_gray_u8(image: np.ndarray) -> np.ndarray:
 
 
 def detect_landmarks(image: np.ndarray, select_mode: str) -> FaceLandmarks | None:
-    """检测人脸关键点并映射回原图坐标系（横置/倒置人脸也能检出）。
-
-    优先 MediaPipe 富关键点（轮廓/嘴角/多点倾角）；检不出时走 dlib
-    四方向搜索，并在扶正方向上重试 MediaPipe。
-    """
+    """检测人脸关键点并映射回原图坐标系（横置/倒置人脸也能检出）。"""
     rgb = to_rgb_u8(image)
-    mp_faces = run_mediapipe(rgb)
-    if mp_faces:
-        return select_face(mp_faces, image.shape[:2], select_mode)
-    gray = to_gray_u8(image)
-    detected = detect_oriented_dlib(gray, select_mode)
+    detected = _detect_mp_oriented(rgb, select_mode)
     if detected is None:
         return None
     quarter, face, _ = detected
-    if quarter and mp_faces is not None:
-        oriented_rgb = np.ascontiguousarray(np.rot90(rgb, quarter))
-        mp_oriented = run_mediapipe(oriented_rgb)
-        if mp_oriented:
-            mp_face = select_face(mp_oriented, oriented_rgb.shape[:2], select_mode)
-            return _map_face_back(mp_face, quarter, gray.shape)
-    return _map_face_back(face, quarter, gray.shape)
+    return _map_face_back(face, quarter, image.shape[:2])
 
 
 def border_average_color(image: np.ndarray) -> tuple[float, float, float]:

@@ -20,10 +20,8 @@ TEMPLATE_POINTS = (
     (70.7299 / 112.0, 92.2041 / 112.0),
 )
 
-# 关键点拟合权重（左眼、右眼、鼻尖）：双眼权重更高，保证眼线水平与
-# 眼位准确；鼻尖偏离中线是正常解剖差异，等权拟合会把眼睛带歪。
-POINT_WEIGHTS = (5.0, 5.0, 1.0)
-# 五点模板拟合权重（左眼、右眼、鼻尖、左嘴角、右嘴角）
+# 五点模板拟合权重（左眼、右眼、鼻尖、左嘴角、右嘴角）：双眼权重更高，
+# 保证眼线水平与眼位准确；鼻尖偏离中线是正常解剖差异，权重最低。
 TEMPLATE_WEIGHTS = (3.0, 3.0, 1.0, 2.0, 2.0)
 # 轮廓对齐的缩放钳制范围，防止异常轮廓面积导致荒谬变换
 SCALE_MIN, SCALE_MAX = 0.02, 32.0
@@ -136,14 +134,6 @@ def contour_transform(target_face, reference_face):
     return matrix, offset, scale, angle
 
 
-def _points_transform(target_face, dst_points: np.ndarray, weights):
-    src_points = _landmark_points(target_face)
-    eye_distance = float(np.linalg.norm(src_points[1] - src_points[0]))
-    if eye_distance < 1.0:
-        return None
-    return similarity_transform(src_points, dst_points, weights=np.array(weights))
-
-
 def align_frame(
     image: np.ndarray,
     spec: dict,
@@ -157,21 +147,16 @@ def align_frame(
     """把单帧人脸对齐到目标，返回 (结果, 缩放, 旋转角)。
 
     spec 为对齐目标：{"kind": "reference", "face": 参考脸} 或
-    {"kind": "template"}。参考模式在双方都有轮廓时按轮廓对齐，
-    否则退回关键点最小二乘；模板模式优先五点（双眼+鼻尖+嘴角）拟合。
-    未检出人脸时不做变换，只把画面居中适配到输出尺寸，缩放记 1、角度记 0。
+    {"kind": "template"}。参考模式按脸轮廓对齐（面积定缩放、轮廓框
+    中心定位置、多点中位倾角定角度）；模板模式用五点（双眼+鼻尖+
+    嘴角）加权拟合。未检出人脸时不做变换，只把画面居中适配到
+    输出尺寸，缩放记 1、角度记 0。
     """
     face = detect_landmarks(image, select_mode)
     transform = None
     if face is not None:
         if spec["kind"] == "reference":
-            reference_face = spec["face"]
-            if face.contour is not None and reference_face.contour is not None:
-                transform = contour_transform(face, reference_face)
-            else:
-                transform = _points_transform(
-                    face, _landmark_points(reference_face), POINT_WEIGHTS
-                )
+            transform = contour_transform(face, spec["face"])
         else:
             five = _five_points(face)
             if five is not None:
@@ -182,12 +167,6 @@ def align_frame(
                 transform = similarity_transform(
                     five, dst_points, weights=np.array(TEMPLATE_WEIGHTS)
                 )
-            else:
-                dst_points = np.array(
-                    [(x * (out_width - 1), y * (out_height - 1)) for x, y in TEMPLATE_POINTS[:3]],
-                    dtype=np.float64,
-                )
-                transform = _points_transform(face, dst_points, POINT_WEIGHTS)
     if transform is not None:
         matrix, offset, scale, angle = transform
         if fill_mode == "边缘复制":
@@ -225,13 +204,13 @@ class LNFaceAlign(io.ComfyNode):
             category="LN/图像",
             description=(
                 "把目标图的人脸对齐到参考图人脸（或标准脸模板）的位置、大小与角度："
-                "优先用 MediaPipe 478 点人脸网格的脸轮廓对齐（缩放按轮廓面积、位置按轮廓框中心、"
-                "角度按多对对称点倾角中位数），模板模式用双眼、鼻尖与嘴角五点拟合；"
-                "MediaPipe 不可用时自动回退 dlib 5 点加权拟合。变换经抗锯齿重采样完成，"
+                "用 MediaPipe 478 点人脸网格的脸轮廓对齐（缩放按轮廓面积、位置按轮廓框中心、"
+                "角度按多对对称点倾角中位数），模板模式用双眼、鼻尖与嘴角五点拟合。"
+                "变换经抗锯齿重采样完成，"
                 "缩小时边缘不锯齿，也不会镜像翻转人脸。连了参考图时输出为参考图尺寸、脸与参考脸重合；"
                 "不连参考图时按标准脸模板输出正方形对齐图（适合证件照、换脸预处理）。"
-                "目标图检不出人脸时不做变换、只适配输出尺寸。需要 mediapipe 与 dlib 库"
-                "（pip install mediapipe dlib-bin）。"
+                "目标图检不出人脸时不做变换、只适配输出尺寸。需要 mediapipe 库"
+                "（pip install mediapipe）。"
             ),
             search_aliases=[
                 "面部对齐",

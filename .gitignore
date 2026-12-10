@@ -11,6 +11,5 @@ fonts/*.otf
 fonts/*.ttf
 fonts/*.ttc
 fonts/*.otc
-models/*.dat
 models/*.task
 *.tmp

@@ -212,28 +212,17 @@ class MapBackTests(unittest.TestCase):
         self.assertEqual(len(mapped.contour), len(face.contour))
 
 
-class FallbackTests(unittest.TestCase):
-    def test_mediapipe_unavailable_falls_back_to_dlib(self):
-        original_mp = face_common.run_mediapipe
-        original_detector = face_common.run_detector
-        face_common.run_mediapipe = lambda rgb_u8: None
-        dlib_face = FaceLandmarks(
-            area=3600.0,
-            center=(50.0, 50.0),
-            left_eye=(40.0, 45.0),
-            right_eye=(60.0, 45.0),
-            nose=(50.0, 55.0),
-        )
-        face_common.run_detector = lambda gray, upsample: [dlib_face]
+class UnavailableTests(unittest.TestCase):
+    def test_mediapipe_unavailable_raises_clear_error(self):
+        original_load = face_common.load_mediapipe
+        face_common.load_mediapipe = lambda: None
         try:
-            image = np.zeros((100, 100, 3), dtype=np.float32)
-            face = face_common.detect_landmarks(image, "最大人脸")
+            with self.assertRaisesRegex(RuntimeError, "pip install mediapipe"):
+                face_common.detect_landmarks(
+                    np.zeros((100, 100, 3), dtype=np.float32), "最大人脸"
+                )
         finally:
-            face_common.run_mediapipe = original_mp
-            face_common.run_detector = original_detector
-        self.assertIsNotNone(face)
-        self.assertEqual(face.source, "dlib")
-        self.assertIsNone(face.contour)
+            face_common.load_mediapipe = original_load
 
 
 class RealMediaPipeSmokeTests(unittest.TestCase):
@@ -243,6 +232,34 @@ class RealMediaPipeSmokeTests(unittest.TestCase):
         faces = face_common.run_mediapipe(np.zeros((128, 128, 3), dtype=np.uint8))
         self.assertEqual(faces, [])
 
+
+
+class FallbackWarningTests(unittest.TestCase):
+    def test_load_failure_warns_once(self):
+        import contextlib
+        import io as _io
+
+        saved = (face_common._mp_cache, face_common._mp_unavailable, face_common._mp_warned)
+        face_common._mp_cache = None
+        face_common._mp_unavailable = False
+        face_common._mp_warned = False
+        original_module = sys.modules.get("mediapipe", "missing")
+        sys.modules["mediapipe"] = None  # 使 import mediapipe 抛 ImportError
+        buffer = _io.StringIO()
+        try:
+            with contextlib.redirect_stdout(buffer):
+                result = face_common.load_mediapipe()
+                face_common.load_mediapipe()
+        finally:
+            if original_module == "missing":
+                sys.modules.pop("mediapipe", None)
+            else:
+                sys.modules["mediapipe"] = original_module
+            face_common._mp_cache, face_common._mp_unavailable, face_common._mp_warned = saved
+        self.assertIsNone(result)
+        output = buffer.getvalue()
+        self.assertEqual(output.count("人脸节点无法运行"), 1)
+        self.assertIn("pip install mediapipe", output)
 
 if __name__ == "__main__":
     unittest.main()
