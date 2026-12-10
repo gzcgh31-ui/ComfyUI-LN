@@ -1,8 +1,8 @@
 """LN-文字添加：在图像上渲染文字（字体 / 字号 / 字间距 / 坐标 / 最大宽度 / 对齐 / 描边）。
 
 字体下拉框只扫描本节点包的 ``fonts/`` 目录：文件夹里有什么字体就列什么字体，
-不读取系统字体。把字体文件放进 ``fonts/`` 后重启 ComfyUI 即可在下拉框中选择
-（随包开源字体可用 ``_download_fonts.py`` 一键下载）。
+不读取系统字体。把字体文件放进 ``fonts/`` 后重启 ComfyUI 即可在下拉框中选择。
+``fonts/`` 为空时，首次使用会自动下载默认中文字体（思源黑体-常规）到该目录。
 
 实现要点：
   * 逐字绘制，因此“字间距”对中文 / 英文 / 标点一律生效
@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import os
+import urllib.request
 
 import numpy as np
 import torch
@@ -32,6 +33,45 @@ FONT_EXTS = (".ttf", ".ttc", ".otf", ".otc")
 FONTS_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "fonts")
 
 _FONT_CACHE: dict = {"names": [], "index": {}, "signature": None}
+
+DEFAULT_FONT_NAME = "思源黑体-常规.otf"
+DEFAULT_FONT_URLS = (
+    "https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
+    "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
+)
+_font_download_tried = False
+
+
+def _ensure_default_font() -> bool:
+    """fonts/ 为空时首次使用自动下载默认字体；每个进程只尝试一次。"""
+    global _font_download_tried
+    if _font_download_tried:
+        return False
+    _font_download_tried = True
+    destination = os.path.join(FONTS_DIR, DEFAULT_FONT_NAME)
+    print("[ComfyUI-LN] fonts/ 为空，正在下载默认字体（思源黑体-常规，约 16MB）…", flush=True)
+    for url in DEFAULT_FONT_URLS:
+        try:
+            request = urllib.request.Request(url, headers={"User-Agent": "ComfyUI-LN"})
+            with urllib.request.urlopen(request, timeout=180) as response:
+                data = response.read()
+            if len(data) <= 1_000_000:
+                continue
+            os.makedirs(FONTS_DIR, exist_ok=True)
+            tmp_path = destination + ".tmp"
+            with open(tmp_path, "wb") as handle:
+                handle.write(data)
+            os.replace(tmp_path, destination)
+            print("[ComfyUI-LN] 默认字体下载完成", flush=True)
+            return True
+        except Exception:
+            continue
+    print(
+        "[ComfyUI-LN] 警告：默认字体下载失败，将使用 PIL 内置字体（中文可能显示为方框）；"
+        "可手动把字体文件放入 ComfyUI-LN/fonts/ 后重启 ComfyUI",
+        flush=True,
+    )
+    return False
 
 # 单字宽度缓存：排版时调用次数很多，缓存后长文本渲染明显更快
 _GLYPH_WIDTH_CACHE: dict = {}
@@ -168,7 +208,7 @@ def _resolve_font_path(font) -> str:
 
 
 def _load_font(font, size: int) -> ImageFont.FreeTypeFont:
-    """加载字体；任何失败都回退到第一个可用字体，保证节点不会因字体报错"""
+    """加载字体；fonts/ 为空时先自动下载默认字体，任何失败都回退保证不报错。"""
     size = max(1, int(size))
     candidates: list[str] = []
     resolved = _resolve_font_path(font)
@@ -177,6 +217,11 @@ def _load_font(font, size: int) -> ImageFont.FreeTypeFont:
     for path in _font_index().values():
         if path and path not in candidates:
             candidates.append(path)
+
+    if not candidates and _ensure_default_font():
+        for path in _font_index(refresh=True).values():
+            if path and path not in candidates:
+                candidates.append(path)
 
     for path in candidates:
         try:
@@ -661,7 +706,7 @@ class LNTextAdder(io.ComfyNode):
             category="LN/文本",
             description=(
                 "把文字渲染到图像上，可调字体、字号、字间距、坐标、最大宽度、对齐方式与描边。\n"
-                "字体下拉只列出插件 fonts/ 文件夹中的字体文件，把字体放进该文件夹后重启 ComfyUI 即可选择，不读取系统字体。"
+                "字体下拉只列出插件 fonts/ 文件夹中的字体文件，把字体放进该文件夹后重启 ComfyUI 即可选择，不读取系统字体；fonts/ 为空时首次使用会自动下载默认字体（思源黑体-常规）。"
             ),
             search_aliases=["TextAdder", "文字添加", "文字渲染", "Text Render", "字幕", "水印"],
             inputs=[
@@ -682,7 +727,7 @@ class LNTextAdder(io.ComfyNode):
                     display_name="字体",
                     options=fonts,
                     default=fonts[0],
-                    tooltip="字体下拉选择，只列出插件 fonts/ 文件夹中的字体；新增字体后重启 ComfyUI 生效。",
+                    tooltip="字体下拉选择，只列出插件 fonts/ 文件夹中的字体；新增字体后重启 ComfyUI 生效。fonts/ 为空时首次使用自动下载默认字体（思源黑体-常规，约 16MB）。",
                 ),
                 io.Int.Input(
                     "font_size",

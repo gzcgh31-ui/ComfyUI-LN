@@ -437,5 +437,65 @@ class SchemaTests(unittest.TestCase):
         self.assertEqual(tuple(result.shape), (1, HEIGHT, WIDTH, 3))
 
 
+
+class DefaultFontDownloadTests(unittest.TestCase):
+    def setUp(self):
+        self._fonts_dir = MODULE.FONTS_DIR
+        self._cache = dict(MODULE._FONT_CACHE)
+        self._tried = MODULE._font_download_tried
+
+    def tearDown(self):
+        MODULE.FONTS_DIR = self._fonts_dir
+        MODULE._FONT_CACHE.clear()
+        MODULE._FONT_CACHE.update(self._cache)
+        MODULE._font_download_tried = self._tried
+
+    def test_empty_fonts_dir_downloads_default_font_once(self):
+        import tempfile
+        from unittest import mock
+
+        font_bytes = open(MODULE._font_index()[MODULE._font_names()[0]], "rb").read()             if MODULE._font_names() and MODULE._font_index()[MODULE._font_names()[0]] else None
+        if not font_bytes:
+            self.skipTest("no bundled font available to simulate download payload")
+
+        class _Response:
+            def read(self):
+                return font_bytes
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *args):
+                return False
+
+        with tempfile.TemporaryDirectory() as tmp:
+            MODULE.FONTS_DIR = tmp
+            MODULE._FONT_CACHE.update({"names": [], "index": {}, "signature": None})
+            MODULE._font_download_tried = False
+            with mock.patch.object(
+                MODULE.urllib.request, "urlopen", return_value=_Response()
+            ) as urlopen:
+                font = MODULE._load_font("PIL 内置默认字体 (无)", 32)
+                MODULE._load_font("PIL 内置默认字体 (无)", 32)
+            self.assertEqual(urlopen.call_count, 1)
+            self.assertTrue(os.path.isfile(os.path.join(tmp, MODULE.DEFAULT_FONT_NAME)))
+            self.assertGreater(font.getbbox("国")[2], 0)
+
+    def test_download_failure_falls_back_without_retry(self):
+        import tempfile
+        from unittest import mock
+
+        with tempfile.TemporaryDirectory() as tmp:
+            MODULE.FONTS_DIR = tmp
+            MODULE._FONT_CACHE.update({"names": [], "index": {}, "signature": None})
+            MODULE._font_download_tried = False
+            with mock.patch.object(
+                MODULE.urllib.request, "urlopen", side_effect=OSError("no network")
+            ) as urlopen:
+                font = MODULE._load_font("PIL 内置默认字体 (无)", 32)
+                MODULE._load_font("PIL 内置默认字体 (无)", 32)
+            self.assertEqual(urlopen.call_count, len(MODULE.DEFAULT_FONT_URLS))
+            self.assertIsNotNone(font)
+
 if __name__ == "__main__":
     unittest.main()

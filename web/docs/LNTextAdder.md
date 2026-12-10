@@ -8,7 +8,7 @@ Renders text onto an image with adjustable font, size, spacing, position, max wi
 | --- | --- | --- | --- |
 | `Image` | IMAGE | – | **Required**. Base image; supports RGB, RGBA, grayscale and batches. Output keeps the input size. |
 | `Text` | STRING | `` | **Required**. Text to render. Enter starts a new line; long lines wrap at Max Width. |
-| `Font` | COMBO | – | **Required**. Font dropdown. Bundled fonts live in the package fonts/ folder; system fonts are scanned automatically. |
+| `Font` | COMBO | – | **Required**. Font dropdown listing only the plugin fonts/ folder; restart ComfyUI after adding fonts. When fonts/ is empty, the first use downloads the default font (Noto Sans CJK SC Regular, ~16 MB) automatically. |
 | `Font Size` | INT | `48` | **Required**. Font size in pixels. |
 | `Letter Spacing` | INT | `0` | **Required**. Extra horizontal gap between characters; negative values tighten. |
 | `Line Spacing` | INT | `0` | **Required**. Line height = glyph height + this value; positive spreads lines, negative tightens. |
@@ -28,6 +28,6 @@ Renders text onto an image with adjustable font, size, spacing, position, max wi
 
 ## Notes
 
-- The Font dropdown lists only font files in the plugin fonts/ folder (see fonts/README.md); system fonts are not read. Add your own fonts to that folder and restart ComfyUI to use them. A selected font missing from the folder falls back to the first font in the folder instead of failing.
+- The Font dropdown lists only font files in the plugin fonts/ folder (see fonts/README.md); system fonts are not read. Add your own fonts to that folder and restart ComfyUI to use them. A selected font missing from the folder falls back to the first font in the folder instead of failing. When fonts/ is empty, the first use downloads the default font automatically; if that fails it falls back to PIL's built-in font with a console warning.
 - Max Width wraps by pixels; small values (e.g. 12) wrap by characters per line. Enter and blank lines are preserved.
 - Outline thickness is exact (distance-field based) when scipy is available, with a morphological fallback otherwise.

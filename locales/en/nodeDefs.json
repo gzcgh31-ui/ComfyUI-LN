@@ -641,7 +641,7 @@
       },
       "font": {
         "name": "Font",
-        "tooltip": "Font dropdown. Bundled fonts live in the package fonts/ folder; system fonts are scanned automatically."
+        "tooltip": "Font dropdown listing only the plugin fonts/ folder; restart ComfyUI after adding fonts. When fonts/ is empty, the first use downloads the default font (Noto Sans CJK SC Regular, ~16 MB) automatically."
       },
       "font_size": {
         "name": "Font Size",
