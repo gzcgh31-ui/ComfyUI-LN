@@ -1,5 +1,9 @@
 # ComfyUI-LN 更新说明
 
+## v3.7.1
+
+- 依赖清单精简：ComfyUI 官方自带的 scipy、kornia、typing_extensions 不再声明（官方自带，声明只会让 pip 显示已满足）；只保留官方未自带的三项（mediapipe>=0.10.0、ultralytics>=8.3.162、segment-anything>=1.0），均为宽松下限、无上限，pip 按当前 Python/torch 自动选兼容版本。插件入口的 override 改为优先用 Python 标准库，不再硬依赖 typing_extensions。
+
 ## v3.7.0
 
 - LN-滑条（原 LN-滑杆）：删除整数类型与整数输出，只保留浮点输出（步进 0.05），节点改名为 LN-滑条。

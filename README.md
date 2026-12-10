@@ -47,8 +47,12 @@ Restart ComfyUI after installing.
 
 ## Dependencies
 
-- `scipy>=1.10` (mask geometry, face warp)
-- `mediapipe>=0.10` (face nodes only; lazily imported — without it only the face nodes error, with install instructions)
+Only packages ComfyUI does not bundle are declared (loose lower bounds, no upper bounds):
+
+- `mediapipe>=0.10.0` (face nodes only; lazily imported — without it only the face nodes error, with install instructions)
+- `ultralytics>=8.3.162` (detector loader only)
+- `segment-anything>=1.0` (SAM loader only; MobileSAM also uses kornia, which ComfyUI bundles)
+- ComfyUI-bundled packages (scipy, kornia, torch, numpy, Pillow, aiohttp) are used but not declared.
 - The MediaPipe FaceLandmarker model and the default font are downloaded by `install.py` (or on first use of a face node); they are not stored in this repository. Extra fonts: run `_download_fonts.py`, or drop font files into `fonts/` and restart.
 
 ## Notes

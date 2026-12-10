@@ -1,6 +1,9 @@
-typing_extensions>=4.4.0
-scipy>=1.10
-mediapipe>=0.10
+# ComfyUI-LN 依赖（只列 ComfyUI 官方未自带的；均为宽松下限、无上限，
+# pip 会按当前 Python/torch 自动选兼容版本）
+# 官方自带的 scipy、kornia、typing_extensions、torch、numpy、Pillow、aiohttp 不再声明。
+# 人脸自动矫正 / 面部对齐（478 点人脸网格，tasks API 需要 0.10+）
+mediapipe>=0.10.0
+# 检测加载器（YOLO 检测/分割；8.3.162 起支持 YOLO11 权重）
 ultralytics>=8.3.162
-segment-anything
-kornia
+# SAM 加载器（SAM1 / MobileSAM）
+segment-anything>=1.0

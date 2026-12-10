@@ -19,4 +19,4 @@ Loads a SAM (Segment Anything) model (same usage as Impact Pack's SAMLoader): mo
 
 - SAM2 needs the sam2 library (pip install git+https://github.com/facebookresearch/sam2.git); using a SAM2 model without it shows an install hint.
 - SAM3 needs ComfyUI v0.21.0 or later.
-- Requires segment-anything (declared in the plugin requirements); MobileSAM also needs kornia (also declared).
+- Requires segment-anything (declared in the plugin requirements); MobileSAM also needs kornia (bundled with ComfyUI).

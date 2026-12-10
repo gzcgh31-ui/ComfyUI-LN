@@ -19,4 +19,4 @@
 
 - SAM2 需要另外安装 sam2 库（pip install git+https://github.com/facebookresearch/sam2.git），未安装时使用 SAM2 模型会给出安装提示。
 - SAM3 需要 ComfyUI v0.21.0 或更高版本。
-- 需要 segment-anything 库（已在插件 requirements 中声明）；MobileSAM 还需要 kornia（同已声明）。
+- 需要 segment-anything 库（已在插件 requirements 中声明）；MobileSAM 还需要 kornia（ComfyUI 官方自带）。

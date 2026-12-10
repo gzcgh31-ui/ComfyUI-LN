@@ -1,4 +1,11 @@
-from typing_extensions import override
+try:
+    from typing import override
+except ImportError:  # Python < 3.12：typing_extensions 由 ComfyUI 环境自带，实在没有也不影响运行
+    try:
+        from typing_extensions import override
+    except ImportError:
+        def override(func):
+            return func
 
 from comfy_api.latest import ComfyExtension, io
 
