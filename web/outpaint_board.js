@@ -722,8 +722,8 @@ function createBoard(node) {
         ctx.drawImage(img, x + values.left * scale, y + values.top * scale, iw * scale, ih * scale);
         ctx.restore();
 
-        // 虚线参考线：原图四边向外延伸 + 原图中心十字，代替数字看位置和对齐。
-        drawGuides(ctx, rect, x, y, scale, values, iw, ih);
+        // 虚线参考线只在拖动源图时显示：白色是原图四边向外延伸，黄色是输出框中心十字。
+        if (state.move) drawGuides(ctx, rect, x, y, scale, values, iw, ih);
 
         // 青色边框 = 最终输出边界，外扩和裁剪都算在内。
         ctx.strokeStyle = "#4dd0e1";
@@ -757,8 +757,8 @@ function createBoard(node) {
         const sy0 = y + values.top * scale;
         const sx1 = sx0 + iw * scale;
         const sy1 = sy0 + ih * scale;
-        const cx = (sx0 + sx1) / 2;
-        const cy = (sy0 + sy1) / 2;
+        const cx = x + ((values.left + iw + values.right) * scale) / 2;
+        const cy = y + ((values.top + ih + values.bottom) * scale) / 2;
         const edges = [
             [sx0, 0, sx0, rect.height],
             [sx1, 0, sx1, rect.height],

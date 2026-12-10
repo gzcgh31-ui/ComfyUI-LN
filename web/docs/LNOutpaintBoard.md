@@ -38,8 +38,9 @@ number widgets are available.
   (this keeps integer pixels and skips the 90% crop guard on the backend).
 - Wheel zooms, middle-drag pans. `Reload` re-reads the upstream preview, `Reset` clears all
   four sides, and the ratio menu locks the output aspect ratio.
-- Dashed guide lines mark the source image edges extended across the preview (white) and the
-  source center cross (amber) for position and alignment reference.
+- Dashed guide lines appear while dragging the source image: the source edges extended
+  across the preview (white) and the output-box center cross (amber) for position and
+  alignment reference.
 - Switching between percent and pixel units converts the widget values automatically; the
   padded amount stays the same.
 
