@@ -1,6 +1,6 @@
 # LN-Face Rectify
 
-Detects a face and straightens the whole image: searches 0°/90°/180°/270° for the face orientation first (sideways and upside-down photos are uprighted too), then rotates precisely by the eye-line angle until the eyes are level. Frames without a detectable face pass through unchanged. Requires the dlib library (pip install dlib-bin).
+Detects a face and straightens the whole image: angle from the median tilt of symmetric landmark pairs in the MediaPipe 478-point mesh, with a 0/90/180/270 degree orientation search so sideways and upside-down photos are uprighted too; falls back to the dlib eye-line angle when MediaPipe is unavailable. Images without a detected face pass through unchanged. Requires the mediapipe and dlib packages (pip install mediapipe dlib-bin).
 
 ## Inputs (top to bottom)
 
@@ -21,8 +21,8 @@ Detects a face and straightens the whole image: searches 0°/90°/180°/270° fo
 
 ## Notes
 
-- Detection uses dlib's frontal face detector with the 5-point landmark model (`models/shape_predictor_5_face_landmarks.dat`, fetched by install.py or on first use, then fully offline); if no face is found in any orientation it retries once at 2x upscale for small faces.
-- Requires dlib: `pip install dlib-bin` on Windows, `pip install dlib` elsewhere, then restart ComfyUI. Without it only this node errors; the rest of the pack keeps working.
+- Detection prefers the MediaPipe 478-point face mesh (angle = median tilt of symmetric point pairs); if that finds nothing, dlib's frontal detector searches four orientations and MediaPipe is retried on the uprighted frame; the dlib path retries once at 2x upscale for small faces. Models are fetched into `models/` by install.py (or on first use), then run fully offline.
+- Requires mediapipe and dlib: `pip install mediapipe dlib-bin` on Windows, then restart ComfyUI. Without MediaPipe it falls back to dlib; without either only the face nodes error and the rest of the pack keeps working.
 - 90°/270° uprighting swaps width and height; Inscribed Crop makes the output slightly smaller; differing batch sizes are padded to the largest, never cropped away.
 - Alpha is preserved: rotation premultiplies Alpha and divides it back out, so hidden colors in transparent areas do not bleed into edges; frames without a face are returned pixel-exact.
 - This node only rotates the whole image level; it does not scale or crop to the face. Pair it with crop nodes for template-style face alignment.

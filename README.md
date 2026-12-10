@@ -43,13 +43,13 @@ Restart ComfyUI after installing.
 ## Dependencies
 
 - `scipy>=1.10` (mask geometry, face warp)
-- `dlib-bin>=19.24` on Windows / `dlib>=19.24` elsewhere (face nodes only; lazily imported — without it only the face nodes error, with install instructions)
-- The dlib 5-point landmark model and the default font are downloaded by `install.py` (or on first use of a face node); they are not stored in this repository. Extra fonts: run `_download_fonts.py`, or drop font files into `fonts/` and restart.
+- `mediapipe>=0.10` plus `dlib-bin>=19.24` on Windows / `dlib>=19.24` elsewhere (face nodes only; lazily imported — MediaPipe is the primary detector with a dlib fallback, and without them only the face nodes error, with install instructions)
+- The MediaPipe FaceLandmarker model, the dlib 5-point landmark model and the default font are downloaded by `install.py` (or on first use of a face node); they are not stored in this repository. Extra fonts: run `_download_fonts.py`, or drop font files into `fonts/` and restart.
 
 ## Notes
 
 - The GPT Image node calls an external OpenAI-compatible image service and may consume credits.
-- Third-party attributions (rgthree-comfy seed code, dlib model, fonts) are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- Third-party attributions (rgthree-comfy seed code, MediaPipe and dlib models, fonts) are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Version history: [CHANGELOG.md](CHANGELOG.md).
 
 ## License

@@ -156,9 +156,10 @@ class LNFaceRectify(io.ComfyNode):
             display_name="LN-人脸自动矫正",
             category="LN/图像",
             description=(
-                "自动检测人脸并把整图扶正：先按 0°/90°/180°/270° 搜索人脸朝向"
-                "（横置、倒置照片也能扶正），再按双眼连线倾角精确旋转到水平。"
-                "检不出人脸时原图直通。需要 dlib 库（pip install dlib-bin）。"
+                "自动检测人脸并把整图扶正：优先用 MediaPipe 478 点网格的多对对称点倾角中位数定角度，"
+                "并按 0°/90°/180°/270° 搜索人脸朝向（横置、倒置照片也能扶正）；MediaPipe 不可用时"
+                "回退 dlib 双眼连线倾角。检不出人脸时原图直通。需要 mediapipe 与 dlib 库"
+                "（pip install mediapipe dlib-bin）。"
             ),
             search_aliases=[
                 "人脸矫正",

@@ -125,9 +125,12 @@ class SimilarityTransformTests(unittest.TestCase):
 class FaceAlignTests(unittest.TestCase):
     def setUp(self):
         self._original_detector = face_common.run_detector
+        self._original_mp = face_common.run_mediapipe
+        face_common.run_mediapipe = lambda rgb_u8: None
 
     def tearDown(self):
         face_common.run_detector = self._original_detector
+        face_common.run_mediapipe = self._original_mp
 
     def _install(self, faces_by_shape):
         face_common.run_detector = _FakeDetector(faces_by_shape)
@@ -178,7 +181,7 @@ class FaceAlignTests(unittest.TestCase):
         # 并断言双眼基本落在模板眼位、眼线基本水平。
         src_points = np.array([target_face[0], target_face[1], target_face[2]])
         template_dst = np.array(
-            [(x * 255, y * 255) for x, y in face_align.TEMPLATE_POINTS], dtype=np.float64
+            [(x * 255, y * 255) for x, y in face_align.TEMPLATE_POINTS[:3]], dtype=np.float64
         )
         matrix, offset, _, _ = face_align.similarity_transform(
             src_points, template_dst, weights=np.array(face_align.POINT_WEIGHTS)
@@ -210,7 +213,7 @@ class FaceAlignTests(unittest.TestCase):
         eyes = sorted(sorted(centers, key=lambda c: c[1])[:2], key=lambda c: c[0])
         self.assertAlmostEqual(eyes[0][1], eyes[1][1], delta=2.0)
         template_dst = np.array(
-            [(x * 511, y * 511) for x, y in face_align.TEMPLATE_POINTS], dtype=np.float64
+            [(x * 511, y * 511) for x, y in face_align.TEMPLATE_POINTS[:3]], dtype=np.float64
         )
         for eye, template_eye in zip(eyes, template_dst[:2]):
             self.assertAlmostEqual(eye[0], template_eye[0], delta=3.0)
@@ -327,9 +330,12 @@ class WarpAntiAliasTests(unittest.TestCase):
 class RefineLandmarksTests(unittest.TestCase):
     def setUp(self):
         self._original_detector = face_common.run_detector
+        self._original_mp = face_common.run_mediapipe
+        face_common.run_mediapipe = lambda rgb_u8: None
 
     def tearDown(self):
         face_common.run_detector = self._original_detector
+        face_common.run_mediapipe = self._original_mp
 
     def test_refine_maps_crop_landmarks_back(self):
         gray = np.zeros((400, 400), dtype=np.uint8)

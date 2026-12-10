@@ -14,7 +14,7 @@
 - 变换：双眼+鼻尖三点的最小二乘相似变换（缩放+旋转+平移），一次重采样完成，不会镜像翻转人脸；横置、倒置的人脸也能对齐。
 - 模式：连参考图时输出为参考图尺寸、脸与参考脸重合（参考图只用第一帧，检不出人脸会明确报错）；不连时按标准脸模板输出正方形，边长由「对齐尺寸」决定。
 - 输出：对齐图像，以及每帧的缩放比例与旋转角度（列表）；目标图检不出人脸的帧不做变换、只适配输出尺寸。
-- 依赖：与人脸自动矫正相同，需要 dlib 库（Windows：`pip install dlib-bin`），模型由 install.py 下载到 `models/` 后离线运行。
+- 依赖：与人脸自动矫正相同，需要 mediapipe 与 dlib 库（Windows：`pip install mediapipe dlib-bin`），模型由 install.py 下载到 `models/` 后离线运行。
 
 ### LN-人脸自动矫正
 
@@ -23,7 +23,7 @@
 - 旋转中心：可绕双眼中点旋转（人脸位置不变）或绕画面中心旋转（构图不变）。
 - 边缘处理：内接裁剪（几何精确的最大内接矩形，无涂抹）、边缘复制（保持原尺寸）、扩展画布（完整保留画面）三选一。
 - 输出：矫正图像，以及每帧实际应用的总旋转角（列表）。
-- 依赖：需要 dlib 库，Windows 执行 `pip install dlib-bin`，其他平台 `pip install dlib`，装好后重启 ComfyUI；5 点关键点模型由 install.py 下载到 `models/` 文件夹（手动安装时首次使用人脸节点会自动下载），下载后离线运行。未安装 dlib 时只有本节点报错。
+- 依赖：需要 mediapipe 与 dlib 库，Windows 执行 `pip install mediapipe dlib-bin`，装好后重启 ComfyUI；MediaPipe 模型与 dlib 5 点模型由 install.py 下载到 `models/` 文件夹（手动安装时首次使用人脸节点会自动下载），下载后离线运行。MediaPipe 不可用时自动回退 dlib 路径；两个库都未安装时只有人脸节点报错。
 
 ### LN-GPT图像2
 

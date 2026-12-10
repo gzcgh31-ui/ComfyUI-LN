@@ -1,5 +1,18 @@
 # Third-party notices
 
+## MediaPipe FaceLandmarker model (Apache License 2.0)
+
+The LN face nodes primarily use `models/face_landmarker.task`, the
+FaceLandmarker model from Google's MediaPipe project (478-point face
+mesh). The model file is not stored in this repository; install.py (or
+the node on first use) downloads it from the official MediaPipe model
+storage below, after which the nodes work offline. MediaPipe and its
+models are licensed under the Apache License 2.0.
+
+Source: https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task
+(MediaPipe project: https://github.com/google-ai-edge/mediapipe)
+
+
 ## dlib 5-point face landmark model (Boost Software License 1.0)
 
 The LN face nodes use `models/shape_predictor_5_face_landmarks.dat`,

@@ -698,7 +698,7 @@
   },
   "LNFaceRectify": {
     "display_name": "LN-Face Rectify",
-    "description": "Detects a face and straightens the whole image: searches 0°/90°/180°/270° for the face orientation first (sideways and upside-down photos are uprighted too), then rotates precisely by the eye-line angle until the eyes are level. Frames without a detectable face pass through unchanged. Requires the dlib library (pip install dlib-bin).",
+    "description": "Detects a face and straightens the whole image: angle from the median tilt of symmetric landmark pairs in the MediaPipe 478-point mesh, with a 0/90/180/270 degree orientation search so sideways and upside-down photos are uprighted too; falls back to the dlib eye-line angle when MediaPipe is unavailable. Images without a detected face pass through unchanged. Requires the mediapipe and dlib packages (pip install mediapipe dlib-bin).",
     "inputs": {
       "image": {
         "name": "Image",
@@ -747,7 +747,7 @@
   },
   "LNFaceAlign": {
     "display_name": "LN-Face Align",
-    "description": "Aligns the face in a target image to the face in a reference image (or to a standard face template) in position, size and angle: a weighted least-squares similarity transform (scale + rotation + translation) from the two eyes and nose tip — eyes weighted higher so the eye line stays level and eye positions stay accurate — applied with anti-aliased resampling, never mirroring the face. With a reference image the output takes the reference size and the faces coincide; without one it outputs a square template-aligned image (ID photos, face-swap preprocessing). Frames without a detectable face are not transformed, only fitted to the output size. Requires the dlib library (pip install dlib-bin).",
+    "description": "Aligns the face in the target image to the face in a reference image (or a standard face template): position, size and angle. Uses the MediaPipe 478-point face mesh contour when available (scale from contour area, position from the contour bounding-box center, angle from the median tilt of symmetric point pairs); template mode fits eyes, nose tip and mouth corners. Falls back to dlib 5-point weighted fitting when MediaPipe is unavailable. Resampling is anti-aliased, so downscaled edges stay smooth, and the face is never mirrored. With a reference image the output matches its size and the face overlaps the reference face; without one it outputs a square template-aligned image (ID photos, face-swap preprocessing). Frames without a detected face are only fitted to the output size. Requires the mediapipe and dlib packages (pip install mediapipe dlib-bin).",
     "inputs": {
       "image": {
         "name": "Target Image",

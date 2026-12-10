@@ -53,5 +53,13 @@ class DownloadSkipTests(unittest.TestCase):
             self.assertEqual(destination.read_bytes(), b"already here")
 
 
+
+    def test_mediapipe_model_url_and_skip(self):
+        self.assertTrue(install.MP_MODEL_URLS[0].endswith("face_landmarker.task"))
+        with tempfile.TemporaryDirectory() as tmp:
+            dest = Path(tmp) / "face_landmarker.task"
+            dest.write_bytes(b"x" * 10)
+            self.assertTrue(install._download(install.MP_MODEL_URLS, dest))
+
 if __name__ == "__main__":
     unittest.main()

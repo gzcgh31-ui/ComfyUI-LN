@@ -115,9 +115,12 @@ def _dot_centroids(image):
 class FaceRectifyTests(unittest.TestCase):
     def setUp(self):
         self._original_detector = face_common.run_detector
+        self._original_mp = face_common.run_mediapipe
+        face_common.run_mediapipe = lambda rgb_u8: None
 
     def tearDown(self):
         face_common.run_detector = self._original_detector
+        face_common.run_mediapipe = self._original_mp
 
     def _install(self, faces):
         fake = _FakeDetector(faces)

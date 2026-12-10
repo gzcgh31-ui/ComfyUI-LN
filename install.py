@@ -1,8 +1,9 @@
 """ComfyUI-LN 安装脚本：ComfyUI-Manager 安装/更新时自动运行。
 
-下载人脸节点需要的 5 点关键点模型与默认中文字体（思源黑体-常规）。
-GitHub 仓库不随包分发二进制文件；手动 git clone 安装时也可以手动运行
-本脚本，或在首次使用人脸节点时由节点自动下载模型。
+下载人脸节点需要的模型（MediaPipe FaceLandmarker 与 dlib 5 点关键点）
+与默认中文字体（思源黑体-常规）。GitHub 仓库不随包分发二进制文件；
+手动 git clone 安装时也可以手动运行本脚本，或在首次使用人脸节点时
+由节点自动下载模型。
 """
 
 import bz2
@@ -15,6 +16,9 @@ ROOT = Path(__file__).resolve().parent
 MODEL_URLS = (
     "https://github.com/davisking/dlib-models/raw/master/shape_predictor_5_face_landmarks.dat.bz2",
     "http://dlib.net/files/shape_predictor_5_face_landmarks.dat.bz2",
+)
+MP_MODEL_URLS = (
+    "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
 )
 FONT_URLS = (
     "https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
@@ -70,6 +74,7 @@ def _download(urls, destination: Path, *, decompress_bz2: bool = False) -> bool:
 
 
 def main() -> int:
+    ok_mp = _download(MP_MODEL_URLS, ROOT / "models" / "face_landmarker.task")
     ok_model = _download(
         MODEL_URLS,
         ROOT / "models" / "shape_predictor_5_face_landmarks.dat",
@@ -80,6 +85,8 @@ def main() -> int:
         ok_font = True
     else:
         ok_font = _download(FONT_URLS, ROOT / "fonts" / "思源黑体-常规.otf")
+    if not ok_mp:
+        print("[ComfyUI-LN] MediaPipe 人脸模型下载失败：首次使用人脸节点时会自动重试，期间回退 dlib 路径")
     if not ok_model:
         print("[ComfyUI-LN] 人脸模型下载失败：首次使用人脸节点时会自动重试下载")
     if not ok_font:
