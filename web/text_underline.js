@@ -16,7 +16,7 @@ textarea.comfy-multiline-input,
         rgba(201, 164, 92, 0.45) 24px
     ) !important;
     background-attachment: local !important;
-    background-position: 0 4px !important;
+    background-position: 0 9px !important;
 }
 `;
 
