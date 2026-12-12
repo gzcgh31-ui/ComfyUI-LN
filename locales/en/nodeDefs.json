@@ -473,11 +473,11 @@
       },
       "spacing": {
         "name": "Margin / Spacing",
-        "tooltip": "Outer margin and spacing between images, in pixels."
+        "tooltip": "Gap in pixels between images and between images and the canvas edge, filled with the background color."
       },
       "background_color": {
         "name": "Background Color",
-        "tooltip": "Canvas background color; also used to composite transparent pixels."
+        "tooltip": "Fill color for gaps/margins and for compositing transparent areas."
       }
     },
     "outputs": {

@@ -113,9 +113,12 @@ class RandomSeedTests(unittest.TestCase):
             [987654321],
         )
 
-    def test_increment_and_decrement_fall_back_to_random_on_server(self):
+    def test_increment_and_decrement_on_server(self):
+        MODULE._last_server_seed = None
         with patch.object(MODULE, "new_random_seed", return_value=2468):
+            # 没有上次记录时先随机生成作为起点，之后按上次值增减。
             self.assertEqual(MODULE.resolve_server_seed(-2), 2468)
+            self.assertEqual(MODULE.resolve_server_seed(-2), 2469)
             self.assertEqual(MODULE.resolve_server_seed(-3), 2468)
 
     def test_fingerprint_is_stable_only_for_fixed_seed(self):

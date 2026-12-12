@@ -1,6 +1,6 @@
 [project]
 name = "comfyui-ln"
-version = "3.7.1"
+version = "3.7.2"
 description = "主人自用的 ComfyUI V3 多节点插件"
 requires-python = ">=3.10"
 readme = "README_CN.md"
@@ -9,7 +9,10 @@ dependencies = [
     "ultralytics>=8.3.162",
     "segment-anything>=1.0",
 ]
-license = "MIT"
+license = { text = "MIT" }
+
+[project.urls]
+Repository = "https://github.com/gzcgh31-ui/ComfyUI-LN"
 
 [tool.comfy]
 DisplayName = "ComfyUI-LN"

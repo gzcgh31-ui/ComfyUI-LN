@@ -76,7 +76,8 @@ class LNSamLoader(io.ComfyNode):
         if is_sam3(model_name):
             return io.NodeOutput(cls._load_sam3(model_name))
         model_path = resolve_sam_model_path(model_name)
-        safe_to = SafeToGPU(os.path.getsize(model_path))
+        # 权重文件多为 fp16，载入后按 fp32 运行，显存需求约为文件大小 2 倍。
+        safe_to = SafeToGPU(os.path.getsize(model_path) * 2)
         is_auto_mode = device_mode == "AUTO"
         if model_name in SAM2_CONFIG_TABLE:
             wrapper = LNSam2Wrapper(

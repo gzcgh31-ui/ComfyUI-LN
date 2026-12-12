@@ -188,41 +188,37 @@ def compose_grid(image_batches, *, layout, crop_mode, columns, spacing, backgrou
                 (spacing * 2 + left, spacing),
             )
     elif mode == "horizontal":
-        prepared = [
-            image.resize(
-                (max(1, round(image.width * height / image.height)), height),
-                Image.Resampling.LANCZOS,
-            )
-            for image in images
-        ]
+        # 先按目标尺寸估算画布并校验，再逐张缩放，避免大图先放大拷贝后才报错。
+        widths = [max(1, round(image.width * height / image.height)) for image in images]
         canvas = _new_canvas(
-            sum(image.width for image in prepared) + spacing * (len(prepared) + 1),
+            sum(widths) + spacing * (len(images) + 1),
             height + spacing * 2,
             background,
         )
+        prepared = [
+            image.resize((target_width, height), Image.Resampling.LANCZOS)
+            for image, target_width in zip(images, widths)
+        ]
         x = spacing
         for image in prepared:
             canvas.paste(image, (x, spacing))
             x += image.width + spacing
     elif mode == "vertical":
-        prepared = [
-            image.resize(
-                (width, max(1, round(image.height * width / image.width))),
-                Image.Resampling.LANCZOS,
-            )
-            for image in images
-        ]
+        heights = [max(1, round(image.height * width / image.width)) for image in images]
         canvas = _new_canvas(
             width + spacing * 2,
-            sum(image.height for image in prepared) + spacing * (len(prepared) + 1),
+            sum(heights) + spacing * (len(images) + 1),
             background,
         )
+        prepared = [
+            image.resize((width, target_height), Image.Resampling.LANCZOS)
+            for image, target_height in zip(images, heights)
+        ]
         y = spacing
         for image in prepared:
             canvas.paste(image, (spacing, y))
             y += image.height + spacing
     else:
-        prepared = [_fit(image, width, height) for image in images]
         grid_columns = min(
             max(1, columns or math.ceil(math.sqrt(len(images)))), len(images)
         )
@@ -232,6 +228,7 @@ def compose_grid(image_batches, *, layout, crop_mode, columns, spacing, backgrou
             height * rows + spacing * (rows + 1),
             background,
         )
+        prepared = [_fit(image, width, height) for image in images]
         fill = tuple(round(channel * 0.8) for channel in background)
         for index, image in enumerate(prepared):
             row, column = divmod(index, grid_columns)
@@ -308,6 +305,7 @@ class LNImageConcat(io.ComfyNode):
                 io.Int.Input(
                     "spacing",
                     display_name="边距 / 间距",
+                    tooltip="图片之间以及图片与画布边缘之间的间隔像素，用背景颜色填充。",
                     default=4,
                     min=0,
                     max=1024,
@@ -316,6 +314,7 @@ class LNImageConcat(io.ComfyNode):
                 io.Color.Input(
                     "background_color",
                     display_name="背景颜色",
+                    tooltip="边距/间距区域和透明区域合成时使用的填充颜色。",
                     default="#2563EB",
                 ),
             ],

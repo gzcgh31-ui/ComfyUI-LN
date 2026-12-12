@@ -21,7 +21,7 @@ Detects a face and straightens the whole image: angle from the median tilt of sy
 
 ## Notes
 
-- Detection uses the MediaPipe 478-point face mesh (angle = median tilt of symmetric point pairs) with a 0/90/180/270 degree orientation search; if no face is found in any orientation it retries once at 2x upscale for small faces. The model is fetched into `models/` by install.py (or on first use), then runs fully offline.
+- Detection uses the MediaPipe 478-point face mesh (angle = median tilt of symmetric point pairs) with a 0/90/180/270 degree orientation search; if no face is found in any orientation it retries once at 2x upscale for small faces (skipped when the long edge is already 4096+). The model is fetched into `models/` by install.py (or on first use), then runs fully offline.
 - Requires mediapipe: `pip install mediapipe`, then restart ComfyUI. Without it only the face nodes error and the rest of the pack keeps working.
 - 90°/270° uprighting swaps width and height; Inscribed Crop makes the output slightly smaller; differing batch sizes are padded to the largest, never cropped away.
 - Alpha is preserved: rotation premultiplies Alpha and divides it back out, so hidden colors in transparent areas do not bleed into edges; frames without a face are returned pixel-exact.

@@ -10,6 +10,7 @@ The implementation here is written for LN; only the public data contract
 
 from __future__ import annotations
 
+import hashlib
 import logging
 import os
 import urllib.request
@@ -36,13 +37,24 @@ SAM_FOLDER_KEY = "sams"
 
 # Default weights fetched on first use when the folders are empty (same
 # sources Impact Subpack / Impact Pack use for their defaults).
+# (下载地址, sha256)：下载后校验，不匹配即丢弃报错，避免拿到损坏/被替换的文件。
 YOLO_DEFAULT_DOWNLOADS = {
-    "bbox/face_yolov8m.pt": "https://huggingface.co/Bingsu/adetailer/resolve/main/face_yolov8m.pt",
-    "bbox/hand_yolov8s.pt": "https://huggingface.co/Bingsu/adetailer/resolve/main/hand_yolov8s.pt",
-    "segm/person_yolov8m-seg.pt": "https://huggingface.co/Bingsu/adetailer/resolve/main/person_yolov8m-seg.pt",
+    "bbox/face_yolov8m.pt": (
+        "https://huggingface.co/Bingsu/adetailer/resolve/main/face_yolov8m.pt",
+        "717923c19b3f4bbf5250b728f1fa6b2cb72a33aed1d236ea9caf0e21ad943e5f",
+    ),
+    "bbox/hand_yolov8s.pt": (
+        "https://huggingface.co/Bingsu/adetailer/resolve/main/hand_yolov8s.pt",
+        "70b540063fbc385736d8258970744a4afbc4cbf7932134bae3b24cdadeadec06",
+    ),
+    "segm/person_yolov8m-seg.pt": (
+        "https://huggingface.co/Bingsu/adetailer/resolve/main/person_yolov8m-seg.pt",
+        "c8ab26f517173b1fe8342d336a09f443eb61cb08dcbfc78d53fff4c2547ae81e",
+    ),
 }
 SAM_DEFAULT_NAME = "sam_vit_b_01ec64.pth"
 SAM_DEFAULT_URL = "https://dl.fbaipublicfiles.com/segment_anything/sam_vit_b_01ec64.pth"
+SAM_DEFAULT_SHA256 = "ec2df62732614e57411cdcf32a23ffdf28910380d03139ee0f4fcbe91eb8c912"
 
 SAM2_CONFIG_TABLE = {
     "sam2.1_hiera_base_plus.pt": "configs/sam2.1/sam2.1_hiera_b+.yaml",
@@ -124,10 +136,11 @@ def sam_model_choices() -> list[str]:
     return models
 
 
-def _download_file(url: str, dest: str, label: str) -> str:
+def _download_file(url: str, dest: str, label: str, sha256: str | None = None) -> str:
     os.makedirs(os.path.dirname(dest), exist_ok=True)
     tmp = dest + ".tmp"
     print(f"[ComfyUI-LN] 正在下载{label}：{url}")
+    digest = hashlib.sha256()
     try:
         with urllib.request.urlopen(url, timeout=600) as response, open(tmp, "wb") as fh:
             total = int(response.headers.get("Content-Length") or 0)
@@ -138,6 +151,7 @@ def _download_file(url: str, dest: str, label: str) -> str:
                 if not chunk:
                     break
                 fh.write(chunk)
+                digest.update(chunk)
                 done += len(chunk)
                 if done - last_report >= 32 * 1024 * 1024:
                     last_report = done
@@ -145,6 +159,8 @@ def _download_file(url: str, dest: str, label: str) -> str:
                         print(f"[ComfyUI-LN] {label}下载中：{done // (1024 * 1024)}MB / {total // (1024 * 1024)}MB")
         if os.path.getsize(tmp) < 1024 * 1024:
             raise RuntimeError(f"下载的{label}文件太小，可能下载失败")
+        if sha256 and digest.hexdigest() != sha256:
+            raise RuntimeError(f"下载的{label}校验失败（sha256 不匹配），已丢弃；请重试或手动下载放到 {dest}")
         os.replace(tmp, dest)
     except Exception:
         if os.path.exists(tmp):
@@ -167,7 +183,8 @@ def resolve_yolo_model_path(model_name: str) -> str:
     if model_name in YOLO_DEFAULT_DOWNLOADS:
         kind, filename = model_name.split("/", 1)
         dest = os.path.join(folder_paths.models_dir, "ultralytics", kind, filename)
-        return _download_file(YOLO_DEFAULT_DOWNLOADS[model_name], dest, f"YOLO 模型 {filename}")
+        url, sha256 = YOLO_DEFAULT_DOWNLOADS[model_name]
+        return _download_file(url, dest, f"YOLO 模型 {filename}", sha256)
     dirs = []
     for key in YOLO_FOLDER_KEYS:
         try:
@@ -189,7 +206,7 @@ def resolve_sam_model_path(model_name: str) -> str:
         return path
     if model_name == SAM_DEFAULT_NAME:
         dest = os.path.join(folder_paths.models_dir, "sams", SAM_DEFAULT_NAME)
-        return _download_file(SAM_DEFAULT_URL, dest, "SAM 模型 sam_vit_b（约 375MB）")
+        return _download_file(SAM_DEFAULT_URL, dest, "SAM 模型 sam_vit_b（约 375MB）", SAM_DEFAULT_SHA256)
     dirs = []
     try:
         dirs.extend(folder_paths.get_folder_paths("sams"))
@@ -258,11 +275,11 @@ def dilate_mask_np(mask: np.ndarray, dilation: int) -> np.ndarray:
         # cv2 anchors an even kernel at (size//2, size//2); origin shifts
         # scipy's footprint the same way.
         origin = -(size // 2) + (size - 1) // 2 if size % 2 == 0 else 0
-        binary = mask > 0
+        # grey 形态学保留软遮罩灰度，与 cv2 路径结果一致（不要二值化）。
         if dilation > 0:
-            out = ndimage.binary_dilation(binary, structure=footprint, origin=origin)
+            out = ndimage.grey_dilation(mask, footprint=footprint, origin=origin)
         else:
-            out = ndimage.binary_erosion(binary, structure=footprint, origin=origin)
+            out = ndimage.grey_erosion(mask, footprint=footprint, origin=origin)
         return out.astype(np.float32)
 
 
@@ -343,10 +360,10 @@ def load_yolo(model_path: str):
             os.environ["CUBLAS_WORKSPACE_CONFIG"] = workspace_config
 
 
-def _predict_yolo(model, image: Image.Image, confidence: float):
+def _predict_yolo(model, image: Image.Image, confidence: float, retina_masks: bool = False):
     threads = torch.get_num_threads()
     try:
-        return model(image, conf=confidence, device="", verbose=False)
+        return model(image, conf=confidence, device="", verbose=False, retina_masks=retina_masks)
     finally:
         torch.set_num_threads(threads)
 
@@ -377,7 +394,9 @@ def inference_bbox(model, image: Image.Image, confidence: float = 0.3):
 
 def inference_segm(model, image: Image.Image, confidence: float = 0.3):
     """Returns (labels, bboxes, instance masks, confidences)."""
-    pred = _predict_yolo(model, image, confidence)
+    # retina_masks=True 让 ultralytics 把遮罩按原图尺寸、letterbox 感知地还原，
+    # 避免默认 letterbox 画布遮罩还要自己裁 padding（Impact 的裁剪公式会多裁一倍）。
+    pred = _predict_yolo(model, image, confidence, retina_masks=True)
     result = pred[0]
     bboxes = result.boxes.xyxy.cpu().numpy()
     if len(bboxes) == 0:
@@ -392,11 +411,12 @@ def inference_segm(model, image: Image.Image, confidence: float = 0.3):
     if ratio_segms == ratio_orig:
         h_gap = w_gap = 0
     elif ratio_segms > ratio_orig:
-        h_gap = int((ratio_segms - ratio_orig) * h_segms)
+        # 每边 padding = (画布高 - 内容高) / 2；旧公式算的是总量却从两边各扣一次。
+        h_gap = max(0, round((h_segms - w_segms * ratio_orig) / 2))
         w_gap = 0
     else:
         h_gap = 0
-        w_gap = int(((w_segms / h_segms) - (w_orig / h_orig)) * w_segms)
+        w_gap = max(0, round((w_segms - h_segms / ratio_orig) / 2))
     labels, boxes, masks, confs = [], [], [], []
     for i in range(len(bboxes)):
         mask = torch.from_numpy(segms[i])

@@ -122,6 +122,8 @@ def contour_transform(target_face, reference_face):
     """
     from .face_common import roll_degrees
 
+    if target_face.area <= 0 or reference_face.area <= 0:
+        raise ValueError("人脸轮廓面积异常（关键点退化），无法计算对齐缩放")
     scale = math.sqrt(reference_face.area / target_face.area)
     scale = min(max(scale, SCALE_MIN), SCALE_MAX)
     phi = math.radians(roll_degrees(reference_face) - roll_degrees(target_face))

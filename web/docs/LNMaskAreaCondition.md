@@ -50,7 +50,7 @@ Typical uses:
 - `Area Percent = non-zero pixels / frame pixels * 100`, using `H * W` of one frame as the
   denominator.
 - `Whole Batch` off: every frame is measured on its own. `Area Percent` and `Pixel Count`
-  then carry **one value per frame** and every judged port describes the **first** frame.
+  then carry **one value per frame**, and the judged boolean ports are per-frame lists too.
 - `Whole Batch` on: all non-zero pixels of the batch are divided by `frame pixels * batch size`,
   so a single value comes out for the whole batch.
 - The percentage can never exceed `100`; a fully covered frame equals `100%`.

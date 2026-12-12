@@ -62,5 +62,5 @@ edges before the box is measured, so the region is not stretched by a few stray 
   mask in the batch, so the batch size of the outputs never changes.
 - If every mask in the batch is empty, the node returns the full frame instead of a
   `0x0` tensor, and `Width` / `Height` report the full image size.
-- `Image` is resized to the mask size with a center crop when the two sizes differ, and
+- `Image` is stretched (resized) to the mask size when the two sizes differ, so mask coordinates stay aligned, and
   its batch is aligned to the mask batch (the last frame is repeated, extra frames are dropped).

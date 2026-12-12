@@ -339,7 +339,7 @@ async def request_json(
         raise ImageAPIError("图像接口重定向次数过多，请直接填写最终接口地址")
     except ImageAPIError:
         raise
-    except TimeoutError as exc:
+    except (TimeoutError, asyncio.TimeoutError) as exc:
         raise ImageAPIError(
             f"图像接口请求超时（最长等待 {timeout_seconds} 秒）"
         ) from exc
@@ -582,7 +582,7 @@ async def download_image(
         raise ImageAPIError("图片下载重定向次数过多")
     except ImageAPIError:
         raise
-    except TimeoutError as exc:
+    except (TimeoutError, asyncio.TimeoutError) as exc:
         raise ImageAPIError("下载生成图片超时") from exc
     except aiohttp.ClientError as exc:
         raise ImageAPIError(
@@ -628,7 +628,7 @@ async def probe_models(
                 return payload["data"]
     except ImageAPIError:
         raise
-    except TimeoutError as exc:
+    except (TimeoutError, asyncio.TimeoutError) as exc:
         raise ImageAPIError("图像接口连通性测试超时") from exc
     except aiohttp.ClientError as exc:
         raise ImageAPIError(

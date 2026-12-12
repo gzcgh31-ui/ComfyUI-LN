@@ -6,7 +6,7 @@ import numpy as np
 import torch
 from comfy_api.latest import io
 
-from .face_common import detect_oriented, rotate_point_ccw, to_gray_u8, warp_affine
+from .face_common import detect_oriented_rgb, rotate_point_ccw, to_rgb_u8, warp_affine
 
 CENTER_CHOICES = ("人脸中心", "图像中心")
 EDGE_CHOICES = ("内接裁剪", "边缘复制", "扩展画布")
@@ -78,7 +78,15 @@ def _warp_rotate(
         out_width, out_height = width, height
 
     offset = out_center - matrix @ center_vec
-    rotated = warp_affine(image, matrix, offset, out_height, out_width)
+    if edge_mode == "扩展画布":
+        # 扩出的四角用纯色（带透明通道时透明）填充，不要边缘拉伸拖影，
+        # 否则与“边缘复制”选项没有区别。
+        rotated = warp_affine(
+            image, matrix, offset, out_height, out_width,
+            fill_mode="constant", fill_alpha=0.0,
+        )
+    else:
+        rotated = warp_affine(image, matrix, offset, out_height, out_width)
 
     if edge_mode == "内接裁剪":
         image_center = np.array([(width - 1) / 2.0, (height - 1) / 2.0])
@@ -104,8 +112,7 @@ def rectify_frame(
 
     检不出人脸时原样返回（逐像素不变），角度为 0。
     """
-    gray = to_gray_u8(image)
-    detected = detect_oriented(gray, select_mode)
+    detected = detect_oriented_rgb(to_rgb_u8(image), select_mode)
     if detected is None:
         return image, 0.0
     quarter, face, roll = detected
@@ -118,8 +125,10 @@ def rectify_frame(
     oriented = np.rot90(image, quarter_total) if quarter_total else image
     oriented = np.ascontiguousarray(oriented)
 
-    # 把关键点从检测方向映射到最终方向，得到旋转中心
-    shape = gray.shape
+    # 把关键点从检测方向映射到最终方向，得到旋转中心。
+    # 关键点在 np.rot90(frame, quarter) 的坐标系里，quarter 为奇数时宽高已交换。
+    frame_shape = image.shape[:2]
+    shape = (frame_shape[1], frame_shape[0]) if quarter % 2 else frame_shape
     left, right = face.left_eye, face.right_eye
     steps = (quarter_total - quarter) % 4
     for _ in range(steps):

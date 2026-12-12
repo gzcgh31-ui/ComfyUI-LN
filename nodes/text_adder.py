@@ -13,6 +13,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import os
 import urllib.request
 
@@ -39,6 +40,7 @@ DEFAULT_FONT_URLS = (
     "https://cdn.jsdelivr.net/gh/notofonts/noto-cjk@main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
     "https://raw.githubusercontent.com/notofonts/noto-cjk/main/Sans/OTF/SimplifiedChinese/NotoSansCJKsc-Regular.otf",
 )
+DEFAULT_FONT_SHA256 = "2c76254f6fc379fddfce0a7e84fb5385bb135d3e399294f6eeb6680d0365b74b"
 _font_download_tried = False
 
 
@@ -56,6 +58,8 @@ def _ensure_default_font() -> bool:
             with urllib.request.urlopen(request, timeout=180) as response:
                 data = response.read()
             if len(data) <= 1_000_000:
+                continue
+            if hashlib.sha256(data).hexdigest() != DEFAULT_FONT_SHA256:
                 continue
             os.makedirs(FONTS_DIR, exist_ok=True)
             tmp_path = destination + ".tmp"
@@ -228,7 +232,7 @@ def _load_font(font, size: int) -> ImageFont.FreeTypeFont:
             return ImageFont.truetype(path, size)
         except Exception:
             continue
-    return ImageFont.load_default()
+    return ImageFont.load_default(size=size)
 
 
 # ============================================================
@@ -252,7 +256,9 @@ def _parse_rgba(color, default=(0, 0, 0, 255)) -> tuple[int, int, int, int]:
     if text and all(ch in "0123456789abcdefABCDEF" for ch in text):
         if len(text) == 3:
             return tuple(int(ch * 2, 16) for ch in text) + (255,)
-        if len(text) in (4, 6, 8):
+        if len(text) == 4:  # CSS #RGBA：每位重复展开
+            return tuple(int(ch * 2, 16) for ch in text)
+        if len(text) in (6, 8):
             channels = [int(text[i:i + 2], 16) for i in range(0, len(text), 2)]
             while len(channels) < 4:
                 channels.append(255)
@@ -300,11 +306,21 @@ def _measure(font, char: str) -> float:
     return width
 
 
+def _effective_max_width(max_width: int, font) -> int:
+    """max_width 明显小于字号时按“每行字数”理解，换算成像素宽度。
+
+    折行与对齐必须用同一个换算结果，否则居中/右对齐会按原始小数值
+    计算区域宽度，文字整块飞出画面。
+    """
+    if 0 < max_width < font.size * 1.2:
+        return int(max_width * font.size)
+    return int(max_width)
+
+
 def _wrap_lines(text: str, font, max_width: int, letter_spacing: int) -> list[str]:
     """按最大宽度逐字换行；max_width <= 0 表示不限制。
     若 max_width 明显小于字号，则按“每行字数”理解（兼容按字符数折行的习惯）。"""
-    if 0 < max_width < font.size * 1.2:
-        max_width = int(max_width * font.size)
+    max_width = _effective_max_width(max_width, font)
     limit = float(max_width) if max_width > 0 else 0.0
 
     lines: list[str] = []
@@ -356,22 +372,37 @@ def _draw_line(draw: ImageDraw.ImageDraw, font, line: str, x: float, y: float,
 SUPERSAMPLE = 4
 # 单行贴图面积上限（像素）。字号/描边特别大时自动降倍率，避免内存爆掉。
 TILE_AREA_LIMIT = 24_000_000
+# 单行贴图硬上限（像素）：超过直接报错，避免长文本 + 大字号把内存吃光。
+TILE_HARD_LIMIT = 64_000_000
 # 圆盘多边形逼近的边数上限（边数越多越接近正圆）
 DISK_SEGMENTS = 24
 
 
-def _supersample_factor(font_size: int, stroke_width: int) -> int:
-    """按字号与描边宽度挑一个安全的超采样倍率"""
+def _supersample_factor(font_size: int, stroke_width: int, line_width: float = 0.0) -> int:
+    """按字号、描边宽度与实际行宽挑一个安全的超采样倍率。
+
+    只按字号估算会在长文本时低估贴图面积（行宽可达几十万像素），
+    因此把实测行宽也纳入面积估算。
+    """
     line_extent = float(font_size) * 1.6 + stroke_width * 2.0 + 8.0
+    width_extent = max(line_extent, float(line_width) + stroke_width * 2.0 + 8.0)
     factor = SUPERSAMPLE
-    while factor > 1 and line_extent * factor * line_extent * factor > TILE_AREA_LIMIT:
+    while factor > 1 and width_extent * factor * line_extent * factor > TILE_AREA_LIMIT:
         factor -= 1
     return factor
 
 
 def _load_font_scaled(font, size: int):
-    """按倍率加载字体：光栅化的坐标被放大了，字体本身也必须同比放大"""
-    return _load_font(font, max(1, int(round(size))))
+    """按倍率加载字体：光栅化的坐标被放大了，字体本身也必须同比放大。
+
+    font 是已加载的字体对象；回退字体（load_default）的 path 是内存流，
+    无法按路径重开，此时直接按目标字号取回退字体，保证字号生效。
+    """
+    size = max(1, int(round(size)))
+    path = getattr(font, "path", None)
+    if isinstance(path, (str, os.PathLike)) and os.path.isfile(path):
+        return _load_font(path, size)
+    return ImageFont.load_default(size=size)
 
 
 def _shifted(array: np.ndarray, dx: int, dy: int) -> np.ndarray:
@@ -557,8 +588,9 @@ def _render_line_tile(font, line: str, letter_spacing: int, pen_x: float, ascend
     在 ``SUPERSAMPLE`` 倍分辨率下绘制文字与描边（字体同比放大），
     再按 BOX 滤波缩回 1x，得到平滑的抗锯齿边缘。
     """
-    scale = _supersample_factor(font.size, stroke_width)
-    hi_font = _load_font_scaled(font.path, font.size * scale)
+    line_width = sum(_measure(font, char) for char in line) + letter_spacing * max(0, len(line) - 1)
+    scale = _supersample_factor(font.size, stroke_width, line_width)
+    hi_font = _load_font_scaled(font, font.size * scale)
     aspect = hi_font.size / float(font.size)          # 实际生效的倍率（取整后可能略有偏差）
     stroke_radius = stroke_width * aspect
 
@@ -567,11 +599,29 @@ def _render_line_tile(font, line: str, letter_spacing: int, pen_x: float, ascend
                        pen_x * scale, ascender_y * scale, padding + stroke_radius / aspect)
     tile_w = max(1, box[2] - box[0])
     tile_h = max(1, box[3] - box[1])
+    if tile_w * tile_h > TILE_HARD_LIMIT:
+        raise ValueError(
+            f"单行文字贴图过大（{tile_w}×{tile_h}）：请减小字号，"
+            "或设置最大宽度让长文本自动换行"
+        )
 
     # 字芯层：在超采样分辨率下光栅化一次
     glyph_layer = Image.new("L", (tile_w, tile_h), 0)
     _draw_line(ImageDraw.Draw(glyph_layer), hi_font, line, pen_x * scale - box[0],
                ascender_y * scale - box[1], letter_spacing * scale, 255)
+
+    # 贴图 RGB 保持纯色、alpha 通道承载遮罩×颜色 alpha，再 alpha_composite 合成；
+    # 若用 paste(color, mask) 会把 RGB 先按遮罩压暗、合成时再乘一次 alpha，边缘和
+    # 半透明颜色都会被重复压暗。
+    def _color_layer(color, mask_layer):
+        layer = Image.new("RGBA", (tile_w, tile_h), color[:3] + (255,))
+        if color[3] < 255:
+            mask_layer = Image.fromarray(
+                (np.asarray(mask_layer, dtype=np.uint16) * color[3] // 255).astype(np.uint8),
+                mode="L",
+            )
+        layer.putalpha(mask_layer)
+        return layer
 
     tile = Image.new("RGBA", (tile_w, tile_h), (0, 0, 0, 0))
     if stroke_width > 0:
@@ -580,8 +630,8 @@ def _render_line_tile(font, line: str, letter_spacing: int, pen_x: float, ascend
         glyph_array = np.asarray(glyph_layer, dtype=np.uint8)
         stroke_layer = Image.fromarray(
             _build_stroke_layer(glyph_array, stroke_radius), mode="L")
-        tile.paste(stroke_color, (0, 0) + tile.size, stroke_layer)
-    tile.paste(fill_color, (0, 0) + tile.size, glyph_layer)
+        tile.alpha_composite(_color_layer(stroke_color, stroke_layer))
+    tile.alpha_composite(_color_layer(fill_color, glyph_layer))
 
     # 缩回 1x。用 BOX（区域平均）而不是 LANCZOS：整数倍降采样时它就是精确的盒式滤波，
     # 不会像 LANCZOS 那样在笔画边缘产生振铃/过冲。
@@ -630,7 +680,7 @@ def render_text(
     letter_gap = int(letter_spacing)
     line_gap = int(line_spacing)
     alignment = str(align).strip().lower()
-    limit = int(max_width)
+    limit = _effective_max_width(int(max_width), pil_font)
 
     # 排版只算一次：与图像尺寸无关，保证整批结果一致
     probe = ImageDraw.Draw(Image.new("L", (8, 8), 0))

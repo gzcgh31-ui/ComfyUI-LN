@@ -60,7 +60,7 @@ class _FakeYoloModel:
         self.mask_shape = mask_shape
         self.names = {0: "face", 1: "hand"}
 
-    def __call__(self, image, conf=0.25, device="", verbose=False):
+    def __call__(self, image, conf=0.25, device="", verbose=False, **kwargs):
         kept = [d for d in self.detections if d[2] >= conf]
         xyxy = [d[0] for d in kept]
         boxes = _FakeBoxes(xyxy, [d[1] for d in kept], [d[2] for d in kept])

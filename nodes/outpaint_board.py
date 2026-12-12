@@ -26,6 +26,7 @@ MAX_LONG_SIDE = 8192
 MULTIPLES = (0, 8, 16, 32, 64)
 MAX_CROP_RATIO = 0.1
 MAX_TOTAL_EDGE = 32768
+MAX_TOTAL_PIXELS = 128_000_000
 UNITS = ("百分比", "像素")
 RATIOS = (
     "自由比例",
@@ -380,6 +381,13 @@ def outpaint(
     # 先算几何（含最终尺寸上限校验），再分配画布，避免超大 pads 先 OOM 后报错。
     geometry = output_geometry(cropped_w, cropped_h, pads, int(maximum), int(multiple))
     target = (geometry["scaled_h"], geometry["scaled_w"])
+
+    # 总像素上限：单边上限挡不住 32768×32768 这类画布（float32 约 13GB）。
+    if batch * total_w * total_h > MAX_TOTAL_PIXELS:
+        raise ValueError(
+            f"外补/裁剪后画布 {total_w}×{total_h}（批次 {batch}）超过总像素上限 "
+            f"{MAX_TOTAL_PIXELS // 1_000_000}MP，请减小外补范围或先缩小图片"
+        )
 
     if max(total_w, total_h) <= MAX_TOTAL_EDGE:
         canvas_h = cropped_h + top + pads[3]

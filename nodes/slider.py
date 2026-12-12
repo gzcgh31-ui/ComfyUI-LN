@@ -27,7 +27,9 @@ def resolve_slider(minimum: float, maximum: float, value: float) -> float:
     if lo > hi:
         lo, hi = hi, lo
     current = min(max(_finite(value, lo), lo), hi)
-    snapped = round(round(current / FLOAT_STEP) * FLOAT_STEP, 2)
+    # 与前端 Math.round 一致的“半值向上”，避免显示与实际输出差一个步进
+    # （Python round 是银行家舍入，0.025 会吸附到 0.0 而前端显示 0.05）。
+    snapped = round(math.floor(current / FLOAT_STEP + 0.5) * FLOAT_STEP, 2)
     return min(max(snapped, lo), hi)
 
 

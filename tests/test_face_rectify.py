@@ -297,6 +297,9 @@ class FaceRectifyTests(unittest.TestCase):
         from unittest import mock
 
         payload = b"\x00" * 1_000_001
+        import hashlib
+
+        payload_sha = hashlib.sha256(payload).hexdigest()
 
         class _Response:
             def read(self):
@@ -310,7 +313,8 @@ class FaceRectifyTests(unittest.TestCase):
 
         with tempfile.TemporaryDirectory() as tmp:
             destination = Path(tmp) / "models" / "face_landmarker.task"
-            with mock.patch.object(face_common.urllib.request, "urlopen", return_value=_Response()):
+            with mock.patch.object(face_common.urllib.request, "urlopen", return_value=_Response()), \
+                    mock.patch.object(face_common, "MP_MODEL_SHA256", payload_sha):
                 result = face_common.download_mp_model(destination)
             self.assertEqual(result, destination)
             self.assertEqual(destination.stat().st_size, 1_000_001)

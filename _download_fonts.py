@@ -3,7 +3,7 @@ LN-TextAdder 字体下载器 — 为「LN-TextAdder」节点准备随包字体
 ==========================================================
 把一批开源可商用中英文字体下载到本目录 (ComfyUI-LN/fonts/)，
 LN-TextAdder 会自动扫描该目录并出现在字体下拉框里，无需手输路径。
-（节点同时也会扫描系统字体目录，这里只放"想随包携带"的字体。）
+（节点只扫描 fonts/ 目录，不读取系统字体。）
 
 用法:
     python _download_fonts.py            # 下载缺失的字体
@@ -44,8 +44,7 @@ FONT_ASSETS = [
       "https://cdn.jsdelivr.net/gh/lxgw/LxgwWenKai@main/fonts/TTF/LXGWWenKai-Regular.ttf"]),
 
     ("霞鹜文楷-Medium.ttf", "LXGW WenKai Medium — 手写感偏粗",
-     ["https://github.com/lxgw/LxgwWenKai/releases/download/v1.522/LXGWWenKai-Medium.ttf",
-      "https://github.com/lxgw/LxgwWenKai/releases/download/v1.520/LXGWWenKai-Regular.ttf"]),
+     ["https://github.com/lxgw/LxgwWenKai/releases/download/v1.522/LXGWWenKai-Medium.ttf"]),
 
     ("站酷快乐体.ttf", "ZCOOL KuaiLe — 圆润可爱，气泡对白",
      ["https://raw.githubusercontent.com/google/fonts/main/ofl/zcoolkuaile/ZCOOLKuaiLe-Regular.ttf",
@@ -59,7 +58,7 @@ FONT_ASSETS = [
      ["https://raw.githubusercontent.com/google/fonts/main/ofl/zhimangxing/ZhiMangXing-Regular.ttf",
       "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/zhimangxing/ZhiMangXing-Regular.ttf"]),
 
-    ("Inter-Bold.ttf", "Inter Bold — 现代无衬线西文(数字/标题)",
+    ("Inter.ttf", "Inter 可变字体（默认 Regular）— 现代无衬线西文(数字/标题)",
      ["https://raw.githubusercontent.com/google/fonts/main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
       "https://cdn.jsdelivr.net/gh/google/fonts@main/ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf"]),
 
@@ -69,7 +68,7 @@ FONT_ASSETS = [
 ]
 
 MIN_FONT_BYTES = 20 * 1024          # 小于 20KB 基本是错误页/占位，直接判定失败
-UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) XB-ToolBox-FontFetcher/1.0"}
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) ComfyUI-LN-FontFetcher/1.0"}
 
 
 def _is_valid_font(path):

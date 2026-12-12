@@ -13,6 +13,9 @@ SPECIAL_SEEDS = frozenset((-1, -2, -3))
 # 使用系统随机源，避免以启动时间戳播种的伪随机序列可预测。
 _SERVER_RANDOM = random.SystemRandom()
 
+# 服务端上一次实际使用的种子，供 API 直连时 -2/-3 增减。
+_last_server_seed: int | None = None
+
 
 def new_random_seed() -> int:
     """生成不受其他扩展全局 random 状态影响的服务端随机种，范围与前端一致。"""
@@ -104,20 +107,31 @@ def resolve_server_seed(
     extra_pnginfo: Any = None,
     unique_id: Any = None,
 ) -> int:
-    """处理直接 API 调用传入特殊值时的 rgthree 兼容回退。"""
+    """处理直接 API 调用传入特殊值时的 rgthree 兼容回退。
+
+    -2/-3 按本进程上一次实际使用的种子 ±1（前端排队路径由前端计算，
+    不会走到这里）；没有上次记录时先随机生成一个作为起点。
+    """
+    global _last_server_seed
     seed = int(seed)
     if seed not in SPECIAL_SEEDS:
-        return _normalize_fixed_seed(seed)
+        resolved = _normalize_fixed_seed(seed)
+        _last_server_seed = resolved
+        return resolved
 
     original_seed = seed
-    seed = new_random_seed()
+    if seed == -2 and _last_server_seed is not None:
+        seed = (_last_server_seed + 1) % (MAX_SEED + 1)
+    elif seed == -3 and _last_server_seed is not None:
+        seed = (_last_server_seed - 1) % (MAX_SEED + 1)
+    else:
+        seed = new_random_seed()
+    _last_server_seed = seed
     logging.warning(
         "LN-随机种在服务端收到特殊值 %s；已生成随机种 %s。",
         original_seed,
         seed,
     )
-    if original_seed in (-2, -3):
-        logging.warning("服务端没有上次排队状态，无法递增或递减随机种。")
     _save_server_seed_to_metadata(
         original_seed,
         seed,

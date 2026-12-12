@@ -27,9 +27,11 @@ function moveAutogrowSlotsToFront(node) {
 
     const graph = node.graph ?? app.graph;
     node.inputs.forEach((input, index) => {
-        if (input.link != null && graph?.links?.[input.link]) {
-            graph.links[input.link].target_slot = index;
-        }
+        if (input.link == null) return;
+        // 新版前端 graph.links 是 Map，旧版是普通对象，两种都兼容。
+        const links = graph?.links;
+        const link = typeof links?.get === "function" ? links.get(input.link) : links?.[input.link];
+        if (link) link.target_slot = index;
     });
 
     if (typeof node.computeSize === "function" && typeof node.setSize === "function") {

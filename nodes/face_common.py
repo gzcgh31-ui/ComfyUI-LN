@@ -8,6 +8,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import math
 import threading
 import urllib.request
@@ -21,6 +22,7 @@ MP_MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "face_landma
 MP_MODEL_URLS = (
     "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
 )
+MP_MODEL_SHA256 = "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
 
 
 def download_mp_model(destination: Path = MP_MODEL_PATH) -> Path:
@@ -33,6 +35,8 @@ def download_mp_model(destination: Path = MP_MODEL_PATH) -> Path:
                 data = response.read()
             if len(data) < 1_000_000:
                 raise ValueError(f"下载的模型文件异常（{len(data)} 字节）")
+            if hashlib.sha256(data).hexdigest() != MP_MODEL_SHA256:
+                raise ValueError("下载的模型文件校验失败（sha256 不匹配），已丢弃")
             temporary = destination.with_suffix(".task.tmp")
             temporary.write_bytes(data)
             temporary.replace(destination)
@@ -158,29 +162,35 @@ def _faces_from_mp_landmarks(
 _mp_lock = threading.Lock()
 _mp_cache = None
 _mp_unavailable = False
+_mp_load_error: Exception | None = None
+_mp_error_kind: str | None = None  # import / download / native
 _mp_warned = False
 
 
-def _warn_mp_unavailable(error: Exception) -> None:
+def _warn_mp_unavailable(error: Exception, kind: str | None = None) -> None:
     """MediaPipe 不可用时在控制台打印一次警告，写明原因与修复方法。"""
     global _mp_warned
     if _mp_warned:
         return
     _mp_warned = True
+    hint = (
+        "请在 ComfyUI 的 Python 环境执行 pip install mediapipe 后重启 ComfyUI。"
+        if kind in ("import", "native")
+        else "修好网络或手动放好模型后，下次运行会自动重试。"
+    )
     print(
-        f"[ComfyUI-LN] 警告：MediaPipe 不可用（{error}），人脸节点无法运行。"
-        "请在 ComfyUI 的 Python 环境执行 pip install mediapipe 后重启 ComfyUI。",
+        f"[ComfyUI-LN] 警告：MediaPipe 不可用（{error}），人脸节点无法运行。{hint}",
         flush=True,
     )
 
 
 def load_mediapipe():
-    """惰性加载 MediaPipe FaceLandmarker；任何失败都标记不可用并返回 None。
+    """惰性加载 MediaPipe FaceLandmarker；失败返回 None，原因记在 _mp_load_error。
 
-    失败原因包括未安装 mediapipe、原生库加载失败、模型下载失败；
-    调用方据此给出明确的安装提示。
+    未安装/原生库加载失败会缓存为不可用（重试也不会好）；
+    模型下载失败不缓存，用户修好网络或手动放好模型后下次运行即可重试。
     """
-    global _mp_cache, _mp_unavailable
+    global _mp_cache, _mp_unavailable, _mp_load_error, _mp_error_kind
     if _mp_cache is not None:
         return _mp_cache
     if _mp_unavailable:
@@ -194,9 +204,21 @@ def load_mediapipe():
             import mediapipe as mp
             from mediapipe.tasks import python as mp_python
             from mediapipe.tasks.python import vision
-
+        except Exception as error:  # noqa: BLE001 - 记录原因后由调用方报错
+            _mp_unavailable = True
+            _mp_load_error = error
+            _mp_error_kind = "import"
+            _warn_mp_unavailable(error, "import")
+            return None
+        try:
             if not MP_MODEL_PATH.is_file():
-                download_mp_model(MP_MODEL_PATH)
+                try:
+                    download_mp_model(MP_MODEL_PATH)
+                except Exception as error:  # noqa: BLE001 - 下载失败不熔断
+                    _mp_load_error = error
+                    _mp_error_kind = "download"
+                    _warn_mp_unavailable(error, "download")
+                    return None
             options = vision.FaceLandmarkerOptions(
                 base_options=mp_python.BaseOptions(model_asset_path=str(MP_MODEL_PATH)),
                 running_mode=vision.RunningMode.IMAGE,
@@ -206,16 +228,23 @@ def load_mediapipe():
                 min_tracking_confidence=0.5,
             )
             _mp_cache = (mp, vision.FaceLandmarker.create_from_options(options))
+            _mp_load_error = None
+            _mp_error_kind = None
             print("[ComfyUI-LN] MediaPipe 人脸检测已启用（478 点网格）", flush=True)
             return _mp_cache
-        except Exception as error:  # noqa: BLE001 - 记录原因后由调用方报错
+        except Exception as error:  # noqa: BLE001 - 原生库/模型损坏：重试也不会好，熔断
             _mp_unavailable = True
-            _warn_mp_unavailable(error)
+            _mp_load_error = error
+            _mp_error_kind = "native"
+            _warn_mp_unavailable(error, "native")
             return None
 
 
 def run_mediapipe(rgb_u8: np.ndarray) -> list[FaceLandmarks] | None:
-    """用 MediaPipe 检测人脸；返回 None 表示 MediaPipe 不可用。"""
+    """用 MediaPipe 检测人脸；返回 None 表示 MediaPipe 不可用。
+
+    检测推理本身抛异常时直接报错，不静默降级为“没检出人脸”。
+    """
     loaded = load_mediapipe()
     if loaded is None:
         return None
@@ -228,9 +257,8 @@ def run_mediapipe(rgb_u8: np.ndarray) -> list[FaceLandmarks] | None:
             [(float(p.x), float(p.y)) for p in face] for face in result.face_landmarks
         ]
         return _faces_from_mp_landmarks(landmarks_list, width, height)
-    except Exception as error:  # noqa: BLE001 - 检测异常时记录原因
-        _warn_mp_unavailable(error)
-        return None
+    except Exception as error:  # 明确报错，不冒充未检出
+        raise RuntimeError(f"MediaPipe 人脸检测运行失败：{error}") from error
 
 
 def to_rgb_u8(image: np.ndarray) -> np.ndarray:
@@ -378,9 +406,11 @@ def _scale_face(face: FaceLandmarks, factor: float) -> FaceLandmarks:
 
 def _require_mediapipe() -> None:
     if load_mediapipe() is None:
+        if _mp_error_kind == "download":
+            raise RuntimeError(f"MediaPipe 人脸模型不可用：{_mp_load_error}")
         raise RuntimeError(
             "LN 人脸节点需要 mediapipe 库：请在 ComfyUI 的 Python 环境中执行 "
-            "pip install mediapipe，重启 ComfyUI 后再试"
+            f"pip install mediapipe，重启 ComfyUI 后再试。原始错误：{_mp_load_error}"
         )
 
 
@@ -423,6 +453,13 @@ def _detect_mp_oriented(
                 face = _scale_face(face, 0.5)
             return quarter, face, roll
     return None
+
+
+def detect_oriented_rgb(
+    rgb_u8: np.ndarray, select_mode: str
+) -> tuple[int, FaceLandmarks, float] | None:
+    """彩色图朝向搜索（MediaPipe 在彩色图上召回更好）。"""
+    return _detect_mp_oriented(np.ascontiguousarray(rgb_u8), select_mode)
 
 
 def detect_oriented(
@@ -508,6 +545,7 @@ def warp_affine(
     *,
     fill_mode: str = "replicate",
     fill_color: tuple[float, float, float] = (0.0, 0.0, 0.0),
+    fill_alpha: float = 1.0,
 ) -> np.ndarray:
     """按正向仿射变换 p_out = M·p_in + t 重采样 [H,W,C] 浮点图。
 
@@ -530,11 +568,12 @@ def warp_affine(
         if channels == 1:
             cvals = [luminance]
         elif channels == 2:
-            cvals = [luminance, 1.0]
+            # 带 alpha 的通道在变换前已预乘，填充值也要预乘。
+            cvals = [luminance * fill_alpha, fill_alpha]
         elif channels == 3:
             cvals = list(fill_color)
         else:
-            cvals = [*fill_color, 1.0]
+            cvals = [component * fill_alpha for component in fill_color] + [fill_alpha]
     else:
         cvals = [0.0] * channels
 
