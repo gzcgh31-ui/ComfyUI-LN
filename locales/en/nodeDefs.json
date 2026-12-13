@@ -1020,5 +1020,197 @@
         "tooltip": "The watermarked image; batches are processed frame by frame."
       }
     }
+  },
+  "LNFloatValue": {
+    "display_name": "LN-Float Value",
+    "description": "Float value node: 0.01 steps, two decimals, effectively unlimited range (±1 billion). Use it to feed parameters whose built-in step is too coarse (e.g. CFG, LoRA strength): convert the parameter to an input and connect this node.",
+    "inputs": {
+      "value": {
+        "name": "Value",
+        "tooltip": "Float value; arrows/dragging step by 0.01, or type any value directly."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Float",
+        "tooltip": "The value snapped to a multiple of 0.01 (half-up)."
+      }
+    }
+  },
+  "LNImageMaskPreview": {
+    "display_name": "LN-Image & Mask Preview",
+    "description": "Previews the composite of an image and a mask and always outputs the composite image: with both connected, the mask is overlaid in the chosen color and opacity; mask only previews the mask as grayscale; image only previews the image. The mask color is picked with a color picker. Batches are composited frame by frame, and a mask whose size differs from the image is resized to fit.",
+    "inputs": {
+      "image": {
+        "name": "Image",
+        "tooltip": "Base image; leave unconnected to preview the mask alone."
+      },
+      "mask": {
+        "name": "Mask",
+        "tooltip": "Mask to overlay; leave unconnected to preview the image alone. Resized to the image size when needed."
+      },
+      "mask_opacity": {
+        "name": "Mask Opacity",
+        "tooltip": "Overlay opacity: 1 fully covers with the mask color, 0 hides the mask."
+      },
+      "mask_color": {
+        "name": "Mask Color",
+        "tooltip": "Overlay color, chosen with the color picker."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Composite",
+        "tooltip": "The composited image (same as the preview)."
+      }
+    }
+  },
+  "LNStringMerge": {
+    "display_name": "LN-String Merge",
+    "description": "Merges multiple strings in connection order into one string. Inputs grow dynamically (connect one and the next appears, up to 50); the separator box sets what is inserted between strings (empty = direct concatenation); empty strings are skipped so no extra separators appear.",
+    "inputs": {
+      "texts": {
+        "name": "Strings",
+        "tooltip": "Strings to merge, in top-to-bottom socket order."
+      },
+      "separator": {
+        "name": "Separator",
+        "tooltip": "Inserted between adjacent strings, e.g. a comma or space; empty concatenates directly. Use \\n for a newline."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Merged Text",
+        "tooltip": "The merged string."
+      }
+    }
+  },
+  "LNMaskGrowBlur": {
+    "display_name": "LN-Mask Grow & Blur",
+    "description": "Grows/shrinks a mask with optional edge blur (parameters match KJ GrowMaskWithBlur; the implementation uses a distance transform so large expand values stay fast): positive expand grows, negative shrinks; incremental_expandrate accumulates per frame (video masks); lerp_alpha/decay_factor smooth across frames; fill_holes fills enclosed holes. Outputs the processed mask and its inverse.",
+    "inputs": {
+      "mask": {
+        "name": "Mask",
+        "tooltip": "Mask to grow/shrink; batches are processed frame by frame."
+      },
+      "expand": {
+        "name": "Expand",
+        "tooltip": "Pixels to grow (positive) or shrink (negative), ±1024 max."
+      },
+      "incremental_expandrate": {
+        "name": "Incremental Expand Rate",
+        "tooltip": "Extra growth added each frame on top of the previous frame."
+      },
+      "tapered_corners": {
+        "name": "Tapered Corners",
+        "tooltip": "On: Euclidean distance, rounded corners. Off: square kernel, sharp corners."
+      },
+      "flip_input": {
+        "name": "Flip Input",
+        "tooltip": "Invert the input mask before processing."
+      },
+      "blur_radius": {
+        "name": "Blur Radius",
+        "tooltip": "Gaussian edge blur radius; 0 disables."
+      },
+      "lerp_alpha": {
+        "name": "Lerp Alpha",
+        "tooltip": "Blend with the previous frame result; 1 uses only the current frame."
+      },
+      "decay_factor": {
+        "name": "Decay Factor",
+        "tooltip": "Previous frame added back at this ratio then normalized; 1 disables."
+      },
+      "fill_holes": {
+        "name": "Fill Holes",
+        "tooltip": "Fill enclosed holes in the mask."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Mask",
+        "tooltip": "Processed mask."
+      },
+      "1": {
+        "name": "Mask Inverted",
+        "tooltip": "Inverted mask (1 - mask)."
+      }
+    }
+  },
+  "LNPreviewBridge": {
+    "display_name": "LN-Preview Bridge (Image)",
+    "description": "Edit a mask over the input image with the mask editor and pass image + mask downstream (same usage as Impact Pack's PreviewBridge). Right-click the node to open the mask editor; with block set to if_empty_mask, an empty mask blocks downstream execution.",
+    "inputs": {
+      "images": {
+        "name": "Image",
+        "tooltip": "Image to preview and edit a mask over."
+      },
+      "image": {
+        "name": "Preview Image",
+        "tooltip": "Internal preview image id maintained by the mask editor; normally do not edit."
+      },
+      "block": {
+        "name": "Block",
+        "tooltip": "if_empty_mask blocks downstream when the mask is empty; never never blocks."
+      },
+      "restore_mask": {
+        "name": "Restore Mask",
+        "tooltip": "Restore the last saved mask when the input image changes: never / always / if_same_size (only when sizes match). Takes priority over block."
+      },
+      "alpha_as_mask": {
+        "name": "Alpha As Mask",
+        "tooltip": "How RGBA alpha is read: disabled keeps alpha as part of the image (checkerboard preview); enabled treats alpha as the editable mask and writes the current mask back as alpha."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Image",
+        "tooltip": "The image (with mask as alpha when alpha_as_mask is enabled)."
+      },
+      "1": {
+        "name": "Mask",
+        "tooltip": "The edited mask."
+      }
+    }
+  },
+  "LNPreviewBridgeLatent": {
+    "display_name": "LN-Preview Bridge (Latent)",
+    "description": "Edit a mask over a latent preview with the mask editor and pass latent + mask downstream (same usage as Impact Pack's PreviewBridgeLatent). The mask is written into the latent's noise_mask; with block set to if_empty_mask, an empty mask blocks downstream execution.",
+    "inputs": {
+      "latent": {
+        "name": "Latent",
+        "tooltip": "Latent to preview and edit a mask over."
+      },
+      "image": {
+        "name": "Preview Image",
+        "tooltip": "Internal preview image id maintained by the mask editor; normally do not edit."
+      },
+      "preview_method": {
+        "name": "Preview Method",
+        "tooltip": "How the latent is decoded for preview: Latent2RGB-* fast approximations per model type (channel count must match), TAE* TAESD decoders for better quality. Ignored when a VAE is connected."
+      },
+      "vae_opt": {
+        "name": "VAE (Optional)",
+        "tooltip": "Decode the preview with this VAE for best quality."
+      },
+      "block": {
+        "name": "Block",
+        "tooltip": "if_empty_mask blocks downstream when the mask is empty; never never blocks and returns a white mask instead."
+      },
+      "restore_mask": {
+        "name": "Restore Mask",
+        "tooltip": "Restore the last saved mask when the input latent changes: never / always / if_same_size. Takes priority over block; not applied when the latent already carries a mask."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Latent",
+        "tooltip": "The latent, with the mask in noise_mask when present."
+      },
+      "1": {
+        "name": "Mask",
+        "tooltip": "The edited mask."
+      }
+    }
   }
 }

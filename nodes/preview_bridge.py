@@ -1,0 +1,719 @@
+from __future__ import annotations
+
+import logging
+import os
+import random
+
+import numpy as np
+import torch
+from PIL import Image, ImageOps
+from comfy_api.latest import io
+
+from . import bridge_common as bc
+
+bc.register_routes()
+
+
+def _hidden_value(cls, name):
+    try:
+        value = getattr(cls.hidden, name)
+    except Exception:
+        return None
+    return value if isinstance(value, (str, int, dict)) else None
+
+
+def _over_checkerboard(images: torch.Tensor) -> torch.Tensor:
+    """RGBA 图像合成到棋盘格底上显示透明区域。"""
+    height, width = images.shape[1:3]
+    rows = torch.arange(height, device=images.device).unsqueeze(1) // 16
+    columns = torch.arange(width, device=images.device).unsqueeze(0) // 16
+    board = torch.where((rows + columns) % 2 == 0, 1.0, 0.8).unsqueeze(-1).to(images)
+    alpha = images[..., 3:]
+    return images[..., :3] * alpha + board * (1 - alpha)
+
+
+def _shown_frame(pixels: torch.Tensor, shown: torch.Tensor) -> int:
+    """在批次里找出与已保存预览最接近的那一帧下标。"""
+    if shown.shape[0] == 1:
+        return 0
+    diff = (pixels - shown.to(pixels)).abs().amax(dim=-1) > 1.5 / 255
+    return int(diff.flatten(1).sum(dim=1).argmin())
+
+
+def _save_preview_images(preview, filename_prefix, prompt, extra_pnginfo):
+    import nodes as comfy_nodes
+
+    return comfy_nodes.PreviewImage().save_images(
+        preview, filename_prefix=filename_prefix, prompt=prompt, extra_pnginfo=extra_pnginfo
+    )["ui"]["images"]
+
+
+class LNPreviewBridge(io.ComfyNode):
+    """桥接预览（图像）：在图像上编辑并传出遮罩，行为与 Impact Pack PreviewBridge 一致。"""
+
+    @classmethod
+    def define_schema(cls) -> io.Schema:
+        return io.Schema(
+            node_id="LNPreviewBridge",
+            display_name="LN-桥接预览（图像）",
+            category="LN/工具",
+            description=(
+                "在输入图像上用遮罩编辑器绘制遮罩，并把图像与遮罩传给下游"
+                "（与 Impact Pack 的 PreviewBridge 用法一致）。右键节点打开遮罩编辑器；"
+                "block 设为 if_empty_mask 时遮罩为空会阻断下游执行。"
+            ),
+            search_aliases=["桥接预览", "预览桥接", "Preview Bridge", "遮罩编辑"],
+            is_output_node=True,
+            inputs=[
+                io.Image.Input(
+                    "images",
+                    display_name="图像",
+                    tooltip="要预览并在其上编辑遮罩的图像。",
+                ),
+                io.String.Input(
+                    "image",
+                    display_name="预览图",
+                    default="",
+                    tooltip="节点内部保存的预览图标识，由遮罩编辑器自动维护，一般不要手动修改。",
+                ),
+                io.Boolean.Input(
+                    "block",
+                    display_name="空遮罩阻断",
+                    default=False,
+                    optional=True,
+                    label_on="if_empty_mask",
+                    label_off="never",
+                    tooltip="if_empty_mask：遮罩为空时阻断下游执行；never：从不阻断。",
+                ),
+                io.Combo.Input(
+                    "restore_mask",
+                    display_name="恢复遮罩",
+                    options=["never", "always", "if_same_size"],
+                    default="never",
+                    optional=True,
+                    tooltip=(
+                        "输入图像变化时是否恢复上次保存的遮罩：never 不恢复；"
+                        "always 总是恢复；if_same_size 仅当新图与旧图尺寸相同时恢复。"
+                        "恢复遮罩的优先级高于空遮罩阻断。"
+                    ),
+                ),
+                io.Boolean.Input(
+                    "alpha_as_mask",
+                    display_name="Alpha 作遮罩",
+                    default=False,
+                    optional=True,
+                    label_on="enabled",
+                    label_off="disabled",
+                    tooltip=(
+                        "RGBA 输入的 alpha 通道如何处理（RGB 输入不受影响）："
+                        "disabled 时 alpha 是图像的一部分，原样传出，预览与遮罩编辑器以棋盘格显示透明区；"
+                        "enabled 时 alpha 即自带遮罩，成为可编辑遮罩，图像输出以当前遮罩为 alpha。"
+                    ),
+                ),
+            ],
+            outputs=[
+                io.Image.Output("image", display_name="图像"),
+                io.Mask.Output("mask", display_name="遮罩"),
+            ],
+            hidden=[io.Hidden.unique_id, io.Hidden.extra_pnginfo],
+        )
+
+    @staticmethod
+    def load_image(pb_id):
+        registered = bc.preview_bridge_image_id_map.get(pb_id)
+        if registered is None or not os.path.isfile(registered[0]):
+            return bc.empty_pil_tensor(), None, {
+                "filename": "empty.png",
+                "subfolder": "",
+                "type": "temp",
+            }
+        image_path, ui_item = registered
+        with Image.open(image_path) as source:
+            transposed = ImageOps.exif_transpose(source)
+            image = torch.from_numpy(
+                np.array(transposed.convert("RGB")).astype(np.float32) / 255.0
+            )[None,]
+            if "A" in transposed.getbands():
+                alpha = np.array(transposed.getchannel("A")).astype(np.float32) / 255.0
+                mask = (1.0 - torch.from_numpy(alpha)).unsqueeze(0)
+            else:
+                mask = None
+        return image, mask, ui_item
+
+    @staticmethod
+    def paint_layer(image_path):
+        """遮罩编辑器画笔层：编辑器把它保存在返回文件旁。"""
+        folder, name = os.path.split(image_path)
+        path = os.path.join(
+            folder, name.replace("clipspace-painted-masked-", "clipspace-paint-", 1)
+        )
+        if not name.startswith("clipspace-painted-masked-") or not os.path.isfile(path):
+            return None
+        with Image.open(path) as layer:
+            paint = torch.from_numpy(
+                np.array(layer.convert("RGBA")).astype(np.float32) / 255.0
+            )[None,]
+        return paint if paint[..., 3].any() else None
+
+    @staticmethod
+    def register_clipspace_image(clipspace_path, node_id):
+        import folder_paths
+
+        clean_path = clipspace_path.removesuffix(" [input]").removesuffix("[input]")
+        input_dir = os.path.abspath(folder_paths.get_input_directory())
+        candidates = [
+            os.path.join(input_dir, clean_path),
+            os.path.join(input_dir, "clipspace", os.path.basename(clean_path)),
+        ]
+        for candidate in candidates:
+            try:
+                actual_file = os.path.abspath(candidate)
+                if os.path.commonpath((input_dir, actual_file)) != input_dir:
+                    return False
+            except ValueError:
+                return False
+            if os.path.isfile(actual_file):
+                break
+        else:
+            return False
+        relative_path = os.path.relpath(actual_file, input_dir)
+        ui_item = {
+            "filename": os.path.basename(relative_path),
+            "subfolder": os.path.dirname(relative_path),
+            "type": "input",
+        }
+        bc.set_previewbridge_image(node_id, actual_file, ui_item)
+        bc.preview_bridge_image_id_map[clipspace_path] = (actual_file, ui_item)
+        return True
+
+    @staticmethod
+    def alpha_preview(unique_id, alpha_as_mask, index):
+        cached = bc.preview_bridge_cache.get(unique_id)
+        if (
+            cached is None
+            or not isinstance(cached[0], torch.Tensor)
+            or cached[0].shape[-1] != 4
+            or not 0 <= index < cached[0].shape[0]
+        ):
+            return None
+        images = cached[0]
+        if not (images[..., 3] < 1).any():
+            return None
+        if alpha_as_mask:
+            return images[index : index + 1]
+        held = bc.preview_bridge_image_id_map.get(cached[2])
+        if cached[3] and held is not None and os.path.abspath(held[0]) not in cached[4]:
+            pixels, mask, _ = LNPreviewBridge.load_image(cached[2])
+            paint = LNPreviewBridge.paint_layer(held[0])
+            if pixels.shape[1:3] != images.shape[1:3] or (
+                paint is not None and paint.shape[1:3] == images.shape[1:3]
+            ):
+                return None
+            shown = _over_checkerboard(images)
+            index = _shown_frame(pixels, shown)
+            picture = shown[index : index + 1].to(pixels)
+            if mask is None:
+                return picture
+            return torch.cat((picture, (1 - mask + 0.5 / 255).unsqueeze(-1)), dim=-1)
+        return _over_checkerboard(images[index : index + 1])
+
+    @classmethod
+    def execute(
+        cls,
+        images,
+        image="",
+        block=False,
+        restore_mask="never",
+        alpha_as_mask=False,
+        unique_id=None,
+        prompt=None,
+        extra_pnginfo=None,
+    ) -> io.NodeOutput:
+        if unique_id is None:
+            unique_id = _hidden_value(cls, "unique_id")
+        if extra_pnginfo is None:
+            extra_pnginfo = _hidden_value(cls, "extra_pnginfo")
+
+        need_refresh = False
+        cached = bc.preview_bridge_cache.get(unique_id)
+        if cached is not None and not isinstance(cached[0], torch.Tensor):
+            bc.preview_bridge_cache.pop(unique_id)
+            bc.preview_bridge_last_mask_cache.pop(unique_id, None)
+            cached = None
+
+        has_alpha = images.shape[-1] == 4
+        incoming = None
+        if has_alpha and alpha_as_mask:
+            incoming = 1 - images[..., 3].to(device="cpu", dtype=torch.float32)
+            if not incoming.any():
+                incoming = None
+
+        if cached is None:
+            need_refresh = True
+        elif cached[0] is not images and (
+            images.shape[0] != 1
+            or cached[0].device != images.device
+            or not torch.equal(cached[0], images)
+        ):
+            need_refresh = True
+        elif incoming is not None and not cached[3]:
+            need_refresh = True
+
+        if need_refresh and restore_mask == "never":
+            bc.preview_bridge_last_mask_cache.pop(unique_id, None)
+
+        preview_id = cached[2] if not need_refresh and image == cached[1] else image
+        if preview_id not in bc.preview_bridge_image_id_map and (
+            not need_refresh or restore_mask != "never"
+        ):
+            is_clipspace = image and ("clipspace" in image.lower() or "[input]" in image)
+            registered = is_clipspace and LNPreviewBridge.register_clipspace_image(
+                image, unique_id
+            )
+            need_refresh = need_refresh or not registered
+
+        held = bc.preview_bridge_image_id_map.get(
+            cached[2] if cached is not None and image == cached[1] else image
+        )
+        from_alpha = (
+            cached is not None and held is not None and os.path.abspath(held[0]) in cached[4]
+        )
+        stale_alpha = from_alpha and not alpha_as_mask
+        if stale_alpha:
+            bc.preview_bridge_last_mask_cache.pop(unique_id, None)
+            need_refresh = True
+
+        alpha_files = ()
+        kept_alpha = False
+        shown = _over_checkerboard(images) if has_alpha and not alpha_as_mask else images[..., :3]
+        if not need_refresh:
+            preview = None
+            pixels, mask, path_item = LNPreviewBridge.load_image(preview_id)
+            res_image = [path_item]
+            if has_alpha and not alpha_as_mask and pixels.shape[1:3] == images.shape[1:3]:
+                index = _shown_frame(pixels, shown)
+                paint = LNPreviewBridge.paint_layer(
+                    bc.preview_bridge_image_id_map[preview_id][0]
+                )
+                pixels = images[index : index + 1].to(pixels)
+                alpha = pixels[..., 3:]
+                if paint is not None and paint.shape == pixels.shape:
+                    cover = paint[..., 3:]
+                    opacity = cover + alpha * (1 - cover)
+                    colour = (
+                        paint[..., :3] * cover + pixels[..., :3] * alpha * (1 - cover)
+                    ) / opacity.clamp(min=1e-6)
+                    pixels = torch.where(
+                        cover > 0, torch.cat((colour, opacity), dim=-1), pixels
+                    )
+                elif cached[3] and (alpha < 1).any():
+                    preview = shown[index : index + 1].to(pixels)
+                    if mask is not None:
+                        preview = torch.cat(
+                            (preview, (1 - mask + 0.5 / 255).unsqueeze(-1)), dim=-1
+                        )
+                if cached[3] and mask is not None:
+                    kept_alpha = bool((mask.unsqueeze(-1) * (1 - alpha)).any())
+            elif has_alpha and pixels.shape[1:3] == images.shape[1:3]:
+                alpha = (
+                    torch.ones_like(pixels[..., :1])
+                    if mask is None
+                    else (1 - mask).unsqueeze(-1)
+                )
+                pixels = torch.cat((pixels, alpha), dim=-1)
+            if mask is None:
+                mask = torch.zeros((1, 64, 64), dtype=torch.float32, device="cpu")
+            if from_alpha:
+                alpha_files = cached[4]
+        else:
+            if incoming is not None:
+                mask = incoming[:1]
+            elif restore_mask != "never" and not stale_alpha:
+                mask = bc.get_previewbridge_mask(image)
+                if mask is None:
+                    mask = bc.preview_bridge_last_mask_cache.get(unique_id)
+                if (
+                    mask is not None
+                    and restore_mask == "if_same_size"
+                    and mask.shape[1:] != images.shape[1:3]
+                ):
+                    mask = None
+            else:
+                mask = None
+
+            pixels = images
+            if incoming is not None:
+                preview = images
+            elif mask is None:
+                mask = torch.zeros((64, 64), dtype=torch.float32, device="cpu")
+                preview = shown
+            else:
+                preview = bc.tensor_convert_rgba(shown)
+                resized_mask = bc.resize_mask(
+                    mask, (images.shape[1], images.shape[2])
+                ).unsqueeze(3)
+                bc.tensor_putalpha(preview, 1 - resized_mask)
+                if has_alpha and alpha_as_mask:
+                    pixels = preview
+
+        if preview is not None:
+            import folder_paths
+
+            res_image = _save_preview_images(
+                preview, "PreviewBridge/PB-", prompt, extra_pnginfo
+            )
+            path = os.path.join(
+                folder_paths.get_temp_directory(), "PreviewBridge", res_image[0]["filename"]
+            )
+            preview_id = bc.set_previewbridge_image(unique_id, path, res_image[0])
+            if incoming is not None:
+                alpha_files = [
+                    os.path.abspath(os.path.join(os.path.dirname(path), item["filename"]))
+                    for item in res_image
+                ]
+
+        bc.preview_bridge_cache[unique_id] = (
+            images,
+            image,
+            preview_id,
+            alpha_as_mask,
+            alpha_files,
+        )
+        is_empty_mask = bool(torch.all(mask == 0))
+        if block and is_empty_mask and bc.is_execution_model_version_supported():
+            from comfy_execution.graph import ExecutionBlocker
+
+            result = ExecutionBlocker(None), ExecutionBlocker(None)
+        elif block and is_empty_mask:
+            logging.warning("[ComfyUI-LN] 桥接预览：ComfyUI 版本过旧，空遮罩阻断已禁用。")
+            result = pixels, mask
+        else:
+            result = pixels, mask
+
+        if not is_empty_mask:
+            bc.preview_bridge_last_mask_cache[unique_id] = mask
+
+        return io.NodeOutput(
+            *result,
+            ui={
+                "images": res_image,
+                "source_image": [image],
+                "alpha_in_mask": [kept_alpha],
+                "alpha_as_mask": [alpha_as_mask],
+            },
+        )
+
+
+_TAE_METHODS = {
+    "TAESD15": "taesd",
+    "TAESDXL": "taesdxl",
+    "TAESD3": "taesd3",
+    "TAEF1": "taef1",
+}
+
+_PREVIEW_METHODS = [
+    "Latent2RGB-FLUX.1",
+    "Latent2RGB-SDXL",
+    "Latent2RGB-SD15",
+    "Latent2RGB-SD3",
+    "Latent2RGB-SD-X4",
+    "Latent2RGB-Playground-2.5",
+    "Latent2RGB-SC-Prior",
+    "Latent2RGB-SC-B",
+    "Latent2RGB-LTXV",
+    "TAEF1",
+    "TAESDXL",
+    "TAESD15",
+    "TAESD3",
+]
+
+
+def _latent2rgb_formats():
+    import comfy.latent_formats as latent_formats
+
+    return {
+        "Latent2RGB-SD15": latent_formats.SD15,
+        "Latent2RGB-SDXL": latent_formats.SDXL,
+        "Latent2RGB-SD3": latent_formats.SD3,
+        "Latent2RGB-SD-X4": latent_formats.SD_X4,
+        "Latent2RGB-Playground-2.5": latent_formats.SDXL_Playground_2_5,
+        "Latent2RGB-SC-Prior": latent_formats.SC_Prior,
+        "Latent2RGB-SC-B": latent_formats.SC_B,
+        "Latent2RGB-FLUX.1": latent_formats.Flux,
+        "Latent2RGB-LTXV": latent_formats.LTXV,
+        "Latent2RGB-Mochi": latent_formats.Mochi,
+        "Latent2RGB-Wan2.1": latent_formats.Wan21,
+        "Latent2RGB-Wan2.2": latent_formats.Wan22,
+    }
+
+
+def decode_latent(latent, preview_method, vae_opt=None):
+    """把 latent 解码成预览图像：优先连接的 VAE，其次 TAESD 系列，最后 Latent2RGB 近似。"""
+    import nodes as comfy_nodes
+
+    if vae_opt is not None:
+        return comfy_nodes.VAEDecode().decode(vae_opt, latent)[0]
+    if preview_method in _TAE_METHODS:
+        vae = comfy_nodes.VAELoader().load_vae(_TAE_METHODS[preview_method])[0]
+        return comfy_nodes.VAEDecode().decode(vae, latent)[0]
+
+    formats = _latent2rgb_formats()
+    if preview_method not in formats:
+        logging.warning(f"[ComfyUI-LN] 桥接预览（Latent）：不支持的预览方式 '{preview_method}'。")
+    import comfy.latent_formats as latent_formats
+    from latent_preview import Latent2RGBPreviewer
+
+    latent_format = formats.get(preview_method, latent_formats.SD15)()
+    previewer = Latent2RGBPreviewer(
+        latent_format.latent_rgb_factors, latent_format.latent_rgb_factors_bias
+    )
+    samples = latent_format.process_in(latent["samples"])
+    pil_image = previewer.decode_latent_to_preview(samples)
+    resized = pil_image.resize(
+        (pil_image.size[0] * 8, pil_image.size[1] * 8), resample=bc.LANCZOS
+    )
+    return bc.pil_to_tensor(resized).unsqueeze(0)
+
+
+class LNPreviewBridgeLatent(io.ComfyNode):
+    """桥接预览（Latent）：在 latent 预览上编辑遮罩，行为与 Impact Pack PreviewBridgeLatent 一致。"""
+
+    _prefix_append = "_temp_" + "".join(
+        random.choice("abcdefghijklmnopqrstupvxyz") for _ in range(5)
+    )
+
+    @classmethod
+    def define_schema(cls) -> io.Schema:
+        return io.Schema(
+            node_id="LNPreviewBridgeLatent",
+            display_name="LN-桥接预览（Latent）",
+            category="LN/工具",
+            description=(
+                "在 latent 的预览图上用遮罩编辑器绘制遮罩，并把 latent 与遮罩传给下游"
+                "（与 Impact Pack 的 PreviewBridgeLatent 用法一致）。遮罩会写入 latent 的 "
+                "noise_mask；block 设为 if_empty_mask 时遮罩为空会阻断下游执行。"
+            ),
+            search_aliases=["桥接预览", "Latent 预览", "Preview Bridge Latent", "遮罩编辑"],
+            is_output_node=True,
+            inputs=[
+                io.Latent.Input(
+                    "latent",
+                    display_name="Latent",
+                    tooltip="要预览并在其上编辑遮罩的 latent。",
+                ),
+                io.String.Input(
+                    "image",
+                    display_name="预览图",
+                    default="",
+                    tooltip="节点内部保存的预览图标识，由遮罩编辑器自动维护，一般不要手动修改。",
+                ),
+                io.Combo.Input(
+                    "preview_method",
+                    display_name="预览方式",
+                    options=_PREVIEW_METHODS,
+                    default="Latent2RGB-FLUX.1",
+                    tooltip=(
+                        "latent 解码成预览图的方式：Latent2RGB-* 为快速近似预览，按模型类型选"
+                        "（FLUX.1/SDXL/SD15/SD3 等，通道数须与 latent 匹配）；TAE* 用 TAESD 小模型"
+                        "解码，画质更好但需要对应模型文件。连接了 VAE 时本选项不生效。"
+                    ),
+                ),
+                io.Vae.Input(
+                    "vae_opt",
+                    display_name="VAE（可选）",
+                    optional=True,
+                    tooltip="连接后用这个 VAE 解码预览图，画质最准；不连接则按预览方式解码。",
+                ),
+                io.Boolean.Input(
+                    "block",
+                    display_name="空遮罩阻断",
+                    default=False,
+                    optional=True,
+                    label_on="if_empty_mask",
+                    label_off="never",
+                    tooltip="if_empty_mask：遮罩为空时阻断下游执行；never：从不阻断，改为返回全白遮罩。",
+                ),
+                io.Combo.Input(
+                    "restore_mask",
+                    display_name="恢复遮罩",
+                    options=["never", "always", "if_same_size"],
+                    default="never",
+                    optional=True,
+                    tooltip=(
+                        "输入 latent 变化时是否恢复上次保存的遮罩：never 不恢复；"
+                        "always 总是恢复；if_same_size 仅当新 latent 预览与旧遮罩尺寸相同时恢复。"
+                        "恢复遮罩的优先级高于空遮罩阻断；latent 自带遮罩时不恢复。"
+                    ),
+                ),
+            ],
+            outputs=[
+                io.Latent.Output("latent", display_name="Latent"),
+                io.Mask.Output("mask", display_name="遮罩"),
+            ],
+            hidden=[io.Hidden.unique_id, io.Hidden.prompt, io.Hidden.extra_pnginfo],
+        )
+
+    @classmethod
+    def execute(
+        cls,
+        latent,
+        image="",
+        preview_method="Latent2RGB-FLUX.1",
+        vae_opt=None,
+        block=False,
+        restore_mask="never",
+        unique_id=None,
+        prompt=None,
+        extra_pnginfo=None,
+    ) -> io.NodeOutput:
+        if unique_id is None:
+            unique_id = _hidden_value(cls, "unique_id")
+        if prompt is None:
+            prompt = _hidden_value(cls, "prompt")
+        if extra_pnginfo is None:
+            extra_pnginfo = _hidden_value(cls, "extra_pnginfo")
+
+        latent_channels = latent["samples"].shape[1]
+        if "SD3" in preview_method or "SC-Prior" in preview_method or "FLUX.1" in preview_method or preview_method == "TAEF1":
+            preview_method_channels = 16
+        elif "LTXV" in preview_method:
+            preview_method_channels = 128
+        else:
+            preview_method_channels = 4
+        if vae_opt is None and latent_channels != preview_method_channels:
+            logging.warning(
+                "[ComfyUI-LN] 桥接预览（Latent）：latent 版本与预览方式不兼容。"
+            )
+            raise ValueError(
+                "latent 版本与预览方式不兼容：SD3、SD1/SD2、SDXL、SC-Prior、SC-B 与 FLUX.1 互不通用，"
+                "请按模型类型选择预览方式，或连接 VAE。"
+            )
+
+        need_refresh = False
+        cached = bc.preview_bridge_cache.get(unique_id)
+        if cached is not None and not isinstance(cached[0], dict):
+            bc.preview_bridge_cache.pop(unique_id)
+            bc.preview_bridge_last_mask_cache.pop(unique_id, None)
+            cached = None
+
+        if cached is None:
+            need_refresh = True
+        elif (
+            cached[0] is not latent
+            or (vae_opt is None and cached[2] is not None)
+            or (vae_opt is None and cached[1] != preview_method)
+            or (vae_opt is not None and cached[2] is not vae_opt)
+        ):
+            need_refresh = True
+
+        if need_refresh and restore_mask == "never":
+            bc.preview_bridge_last_mask_cache.pop(unique_id, None)
+
+        preview_id = cached[4] if not need_refresh and image == cached[3] else image
+        if preview_id not in bc.preview_bridge_image_id_map and (
+            not need_refresh or restore_mask != "never"
+        ):
+            is_clipspace = image and ("clipspace" in image.lower() or "[input]" in image)
+            registered = is_clipspace and LNPreviewBridge.register_clipspace_image(
+                image, unique_id
+            )
+            need_refresh = need_refresh or not registered
+
+        if not need_refresh:
+            _, mask, path_item = LNPreviewBridge.load_image(preview_id)
+            res_latent = latent.copy()
+            if mask is None:
+                mask = torch.ones(
+                    latent["samples"].shape[2:], dtype=torch.float32, device="cpu"
+                ).unsqueeze(0)
+                res_latent.pop("noise_mask", None)
+            else:
+                res_latent["noise_mask"] = mask
+            res_image = [path_item]
+        else:
+            res_latent = latent
+            decoded_image = decode_latent(latent, preview_method, vae_opt)
+
+            if "noise_mask" in latent:
+                mask = latent["noise_mask"].squeeze(0)
+                decoded_pil = bc.tensor_to_pil(decoded_image)
+                resized_mask = bc.resize_mask(
+                    1 - mask, (decoded_image.shape[1], decoded_image.shape[2])
+                )
+                result_pil = bc.apply_mask_alpha_to_pil(decoded_pil, resized_mask)
+
+                import folder_paths
+
+                (
+                    full_output_folder,
+                    filename,
+                    counter,
+                    _,
+                    _,
+                ) = folder_paths.get_save_image_path(
+                    "PreviewBridge/PBL-" + cls._prefix_append,
+                    folder_paths.get_temp_directory(),
+                    result_pil.size[0],
+                    result_pil.size[1],
+                )
+                file = f"{filename}_{counter}.png"
+                result_pil.save(os.path.join(full_output_folder, file), compress_level=4)
+                res_image = [{"filename": file, "subfolder": "PreviewBridge", "type": "temp"}]
+            else:
+                if restore_mask != "never":
+                    mask = bc.get_previewbridge_mask(image)
+                    if mask is None:
+                        mask = bc.preview_bridge_last_mask_cache.get(unique_id)
+                    if (
+                        mask is not None
+                        and restore_mask == "if_same_size"
+                        and mask.shape[1:] != decoded_image.shape[1:3]
+                    ):
+                        mask = None
+                else:
+                    mask = None
+
+                if mask is None:
+                    mask = torch.ones(
+                        latent["samples"].shape[2:], dtype=torch.float32, device="cpu"
+                    ).unsqueeze(0)
+                    res_image = _save_preview_images(
+                        decoded_image, "PreviewBridge/PBL-", prompt, extra_pnginfo
+                    )
+                else:
+                    res_latent = latent.copy()
+                    res_latent["noise_mask"] = mask
+                    masked_images = bc.tensor_convert_rgba(decoded_image)
+                    resized_mask = bc.resize_mask(
+                        mask, (decoded_image.shape[1], decoded_image.shape[2])
+                    ).unsqueeze(3)
+                    bc.tensor_putalpha(masked_images, 1 - resized_mask)
+                    res_image = _save_preview_images(
+                        masked_images, "PreviewBridge/PBL-", prompt, extra_pnginfo
+                    )
+
+            import folder_paths
+
+            path = os.path.join(
+                folder_paths.get_temp_directory(), "PreviewBridge", res_image[0]["filename"]
+            )
+            preview_id = bc.set_previewbridge_image(unique_id, path, res_image[0])
+
+        bc.preview_bridge_cache[unique_id] = (latent, preview_method, vae_opt, image, preview_id)
+        is_empty_mask = "noise_mask" not in res_latent or bool(torch.all(mask == 0))
+        if block and is_empty_mask and bc.is_execution_model_version_supported():
+            from comfy_execution.graph import ExecutionBlocker
+
+            result = ExecutionBlocker(None), ExecutionBlocker(None)
+        elif block and is_empty_mask:
+            logging.warning("[ComfyUI-LN] 桥接预览（Latent）：ComfyUI 版本过旧，空遮罩阻断已禁用。")
+            result = res_latent, mask
+        else:
+            result = res_latent, mask
+
+        if not is_empty_mask:
+            bc.preview_bridge_last_mask_cache[unique_id] = mask
+
+        return io.NodeOutput(
+            *result, ui={"images": res_image, "source_image": [image]}
+        )

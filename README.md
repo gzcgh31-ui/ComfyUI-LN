@@ -30,6 +30,13 @@ A personal ComfyUI V3 multi-node pack. All nodes live under the `LN` root catego
 | LN-SamLoader | `LN/检测分割` | SAM model loader (SAM1/MobileSAM/SAM2/SAM3, Impact-compatible SAM_MODEL) |
 | LN-SimpleSegDetector | `LN/检测分割` | Simple Seg detection (Impact SimpleDetector flow; SEGS + masks) |
 
+| LN-Float Value | `LN/工具` | Float value with 0.01 step, unlimited range |
+| LN-String Merge | `LN/文本` | Merge dynamic string inputs with a separator |
+| LN-Image & Mask Preview | `LN/图像` | Composite mask over image with color picker, preview + output |
+| LN-Mask Grow & Blur | `LN/遮罩` | Mask grow/shrink + blur via distance transform (KJ-compatible params) |
+| LN-Preview Bridge (Image) | `LN/工具` | Edit mask over image in mask editor (Impact PreviewBridge behavior) |
+| LN-Preview Bridge (Latent) | `LN/工具` | Edit mask over latent preview (Impact PreviewBridgeLatent behavior) |
+
 ## Install
 
 **ComfyUI-Manager (recommended):** open Manager → Install via Git URL → paste this repository's URL. Manager installs `requirements.txt` and runs `install.py` (downloads the face landmark model and the default Chinese font). Updates later are one click in Manager.

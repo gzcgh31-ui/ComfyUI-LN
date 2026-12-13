@@ -1,23 +1,28 @@
 from comfy_api.latest import io
 
 from .detector_loader import LNDetectorLoader
+from .float_value import LNFloatValue
 from .face_align import LNFaceAlign
 from .face_rectify import LNFaceRectify
 from .gpt_image import LNGPTImage2
 from .image_compare import LNImageCompare
+from .image_mask_preview import LNImageMaskPreview
 from .image_concat import LNImageConcat
 from .image_title import LNImageTitle
 from .is_empty import LNIsEmpty
 from .mask_area_condition import LNMaskAreaCondition
 from .mask_bounding_box import LNMaskBoundingBox
 from .mask_crop import LNMaskCrop
+from .mask_grow_blur import LNMaskGrowBlur
 from .outpaint_board import LNOutpaintBoard
+from .preview_bridge import LNPreviewBridge, LNPreviewBridgeLatent
 from .random_seed import LNRandomSeed
 from .remove_solid_color_background import LNRemoveSolidColorBackground
 from .sam_loader import LNSamLoader
 from .simple_seg_detector import LNSimpleSegDetector
 from .slider import LNSlider
 from .stitcher import LNStitcher
+from .string_merge import LNStringMerge
 from .stitcher_bounding_box import LNStitcherBoundingBox
 from .text_adder import LNTextAdder
 from .watermark import LNWatermark
@@ -45,6 +50,7 @@ NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
     LNStitcherBoundingBox,
     LNTextAdder,
     LNWatermark,
+    LNFloatValue,
 )
 
 
@@ -70,5 +76,11 @@ __all__ = [
     "LNStitcherBoundingBox",
     "LNTextAdder",
     "LNWatermark",
+    "LNStringMerge",
+    "LNPreviewBridgeLatent",
+    "LNPreviewBridge",
+    "LNMaskGrowBlur",
+    "LNImageMaskPreview",
+    "LNFloatValue",
     "NODE_CLASSES",
 ]

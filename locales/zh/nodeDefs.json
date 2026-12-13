@@ -928,5 +928,188 @@
         "name": "图像"
       }
     }
+  },
+  "LNFloatValue": {
+    "display_name": "LN-浮点数",
+    "description": "浮点数值节点：增减步进 0.01，保留两位小数，范围不限（±10 亿以内）。适合给官方节点步进 0.1 太粗的参数（如 CFG、LoRA 强度）提供更细的数值，把参数转成输入口后连接本节点即可。",
+    "inputs": {
+      "value": {
+        "name": "数值",
+        "tooltip": "浮点数值，点箭头或拖动每次增减 0.01，也可以直接输入任意数值。"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "浮点"
+      }
+    }
+  },
+  "LNImageMaskPreview": {
+    "display_name": "LN-图像与遮罩预览",
+    "description": "预览图像与遮罩的合并效果，并始终输出合并图：图像和遮罩都连接时，按遮罩颜色与不透明度把遮罩叠到图像上；只连遮罩时预览遮罩灰度图；只连图像时预览图像。遮罩颜色用取色器点选。批次逐帧合并，遮罩尺寸与图像不一致时自动缩放遮罩适配。",
+    "inputs": {
+      "image": {
+        "name": "图像",
+        "tooltip": "底图。可不连接：只连遮罩时预览遮罩灰度图。"
+      },
+      "mask": {
+        "name": "遮罩",
+        "tooltip": "要叠到图像上的遮罩。可不连接：只连图像时预览图像。尺寸与图像不一致时自动缩放适配。"
+      },
+      "mask_opacity": {
+        "name": "遮罩不透明度",
+        "tooltip": "遮罩叠加的不透明度：1 为完全按遮罩颜色覆盖，0 为不显示遮罩。"
+      },
+      "mask_color": {
+        "name": "遮罩颜色",
+        "tooltip": "遮罩叠加时使用的颜色，点色块用取色器选择。"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "合并图"
+      }
+    }
+  },
+  "LNMaskGrowBlur": {
+    "display_name": "LN-遮罩模糊生长",
+    "description": "遮罩生长/收缩并可边缘模糊（参考 KJ GrowMaskWithBlur，参数一致，实现改为距离变换一次算出，大 expand 也快）：expand 正值生长、负值收缩；incremental_expandrate 让每帧生长量逐帧累加（视频遮罩）；lerp_alpha/decay_factor 做帧间时序平滑；fill_holes 填补孔洞。输出处理后遮罩与反转遮罩。",
+    "inputs": {
+      "mask": {
+        "name": "遮罩",
+        "tooltip": "要生长/收缩的遮罩，支持批次（逐帧处理）。"
+      },
+      "expand": {
+        "name": "生长像素",
+        "tooltip": "生长像素数：正值向外扩张，负值向内收缩，0 不变。"
+      },
+      "incremental_expandrate": {
+        "name": "逐帧累加",
+        "tooltip": "每帧在上一帧基础上再增加的生长量（收缩时同样逐帧加深），视频遮罩逐帧变大/变小用。"
+      },
+      "tapered_corners": {
+        "name": "圆角生长",
+        "tooltip": "开启：按欧氏距离生长，拐角圆润；关闭：按方形核生长，拐角保持直角。"
+      },
+      "flip_input": {
+        "name": "反转输入",
+        "tooltip": "开启后先把输入遮罩黑白反转再处理。"
+      },
+      "blur_radius": {
+        "name": "模糊半径",
+        "tooltip": "边缘高斯模糊半径，0 不模糊；数值越大边缘越柔和。"
+      },
+      "lerp_alpha": {
+        "name": "帧间插值",
+        "tooltip": "与上一帧结果的混合比例：1 只用当前帧，越小越平滑但拖影越明显。"
+      },
+      "decay_factor": {
+        "name": "帧间衰减",
+        "tooltip": "上一帧结果按此比例叠加到当前帧再归一化，1 为不叠加；做残影/拖尾效果用。"
+      },
+      "fill_holes": {
+        "name": "填补孔洞",
+        "tooltip": "开启后填补遮罩内部的封闭孔洞。"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "遮罩"
+      },
+      "1": {
+        "name": "反转遮罩"
+      }
+    }
+  },
+  "LNPreviewBridge": {
+    "display_name": "LN-桥接预览（图像）",
+    "description": "在输入图像上用遮罩编辑器绘制遮罩，并把图像与遮罩传给下游（与 Impact Pack 的 PreviewBridge 用法一致）。右键节点打开遮罩编辑器；block 设为 if_empty_mask 时遮罩为空会阻断下游执行。",
+    "inputs": {
+      "images": {
+        "name": "图像",
+        "tooltip": "要预览并在其上编辑遮罩的图像。"
+      },
+      "image": {
+        "name": "预览图",
+        "tooltip": "节点内部保存的预览图标识，由遮罩编辑器自动维护，一般不要手动修改。"
+      },
+      "block": {
+        "name": "空遮罩阻断",
+        "tooltip": "if_empty_mask：遮罩为空时阻断下游执行；never：从不阻断。"
+      },
+      "restore_mask": {
+        "name": "恢复遮罩",
+        "tooltip": "输入图像变化时是否恢复上次保存的遮罩：never 不恢复；always 总是恢复；if_same_size 仅当新图与旧图尺寸相同时恢复。恢复遮罩的优先级高于空遮罩阻断。"
+      },
+      "alpha_as_mask": {
+        "name": "Alpha 作遮罩",
+        "tooltip": "RGBA 输入的 alpha 通道如何处理（RGB 输入不受影响）：disabled 时 alpha 是图像的一部分，原样传出，预览与遮罩编辑器以棋盘格显示透明区；enabled 时 alpha 即自带遮罩，成为可编辑遮罩，图像输出以当前遮罩为 alpha。"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "图像"
+      },
+      "1": {
+        "name": "遮罩"
+      }
+    }
+  },
+  "LNPreviewBridgeLatent": {
+    "display_name": "LN-桥接预览（Latent）",
+    "description": "在 latent 的预览图上用遮罩编辑器绘制遮罩，并把 latent 与遮罩传给下游（与 Impact Pack 的 PreviewBridgeLatent 用法一致）。遮罩会写入 latent 的 noise_mask；block 设为 if_empty_mask 时遮罩为空会阻断下游执行。",
+    "inputs": {
+      "latent": {
+        "name": "Latent",
+        "tooltip": "要预览并在其上编辑遮罩的 latent。"
+      },
+      "image": {
+        "name": "预览图",
+        "tooltip": "节点内部保存的预览图标识，由遮罩编辑器自动维护，一般不要手动修改。"
+      },
+      "preview_method": {
+        "name": "预览方式",
+        "tooltip": "latent 解码成预览图的方式：Latent2RGB-* 为快速近似预览，按模型类型选（FLUX.1/SDXL/SD15/SD3 等，通道数须与 latent 匹配）；TAE* 用 TAESD 小模型解码，画质更好但需要对应模型文件。连接了 VAE 时本选项不生效。"
+      },
+      "vae_opt": {
+        "name": "VAE（可选）",
+        "tooltip": "连接后用这个 VAE 解码预览图，画质最准；不连接则按预览方式解码。"
+      },
+      "block": {
+        "name": "空遮罩阻断",
+        "tooltip": "if_empty_mask：遮罩为空时阻断下游执行；never：从不阻断，改为返回全白遮罩。"
+      },
+      "restore_mask": {
+        "name": "恢复遮罩",
+        "tooltip": "输入 latent 变化时是否恢复上次保存的遮罩：never 不恢复；always 总是恢复；if_same_size 仅当新 latent 预览与旧遮罩尺寸相同时恢复。恢复遮罩的优先级高于空遮罩阻断；latent 自带遮罩时不恢复。"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Latent"
+      },
+      "1": {
+        "name": "遮罩"
+      }
+    }
+  },
+  "LNStringMerge": {
+    "display_name": "LN-合并字符串",
+    "description": "把多个字符串按连接顺序合并成一个字符串。输入口动态增加（连一个多一个，最多 50 个）；分隔符输入框填写合并时插入的分隔内容，留空则直接首尾相接；空字符串会被跳过，不会产生多余分隔符。",
+    "inputs": {
+      "texts": {
+        "name": "字符串组",
+        "tooltip": "要合并的字符串组，按输入口从上到下的顺序合并。"
+      },
+      "separator": {
+        "name": "分隔符",
+        "tooltip": "合并时插入相邻字符串之间的内容，如逗号、空格；留空则直接相接。想用换行分隔可输入 \\n。"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "合并文本"
+      }
+    }
   }
 }
