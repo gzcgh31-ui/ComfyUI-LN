@@ -51,6 +51,11 @@ NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
     LNTextAdder,
     LNWatermark,
     LNFloatValue,
+    LNImageMaskPreview,
+    LNStringMerge,
+    LNMaskGrowBlur,
+    LNPreviewBridge,
+    LNPreviewBridgeLatent,
 )
 
 

@@ -57,6 +57,18 @@ class ProjectStructureTests(unittest.TestCase):
         self.assertIn("LNStitcherBoundingBox,", node_package)
         self.assertIn('WEB_DIRECTORY = "./web"', entrypoint)
 
+    def test_all_imported_node_classes_are_registered(self):
+        # 回归：v3.8.0 五个新节点只 import 未加入 NODE_CLASSES，用户端只看到浮点数。
+        tree = ast.parse((ROOT / "nodes" / "__init__.py").read_text(encoding="utf-8"))
+        imported = set()
+        registered = set()
+        for node in tree.body:
+            if isinstance(node, ast.ImportFrom) and node.level == 1:
+                imported.update(alias.name for alias in node.names)
+            if isinstance(node, ast.AnnAssign) and getattr(node.target, "id", "") == "NODE_CLASSES":
+                registered.update(elt.id for elt in node.value.elts if isinstance(elt, ast.Name))
+        self.assertEqual(imported, registered)
+
     def test_remove_solid_color_background_schema_is_localized(self):
         source = (ROOT / "nodes" / "remove_solid_color_background.py").read_text(
             encoding="utf-8"
