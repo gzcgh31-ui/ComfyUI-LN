@@ -96,6 +96,32 @@ def compose_image_mask(
     return merged.clamp(0.0, 1.0).contiguous()
 
 
+def _save_preview(image: torch.Tensor, cls) -> list[dict]:
+    """把预览图保存到临时目录，返回前端 /view 可用的文件描述列表。
+
+    io 模块没有 PreviewImage（在 ui 模块里）；优先 V3 ImageSaveHelper，
+    旧版 ComfyUI 回退核心 PreviewImage 节点。
+    """
+    try:
+        from comfy_api.latest import ui as comfy_ui
+
+        results = comfy_ui.ImageSaveHelper.save_images(
+            image,
+            filename_prefix="LNImageMaskPreview",
+            folder_type=io.FolderType.temp,
+            cls=cls,
+            compress_level=1,
+        )
+        return [dict(result) for result in results]
+    except (ImportError, AttributeError):
+        pass
+
+    import nodes as comfy_nodes
+
+    preview_node = comfy_nodes.PreviewImage()
+    return preview_node.save_images(image, "LNImageMaskPreview")["ui"]["images"]
+
+
 class LNImageMaskPreview(io.ComfyNode):
     @classmethod
     def define_schema(cls) -> io.Schema:
@@ -155,4 +181,4 @@ class LNImageMaskPreview(io.ComfyNode):
         mask_color: str = "#ffffff",
     ) -> io.NodeOutput:
         composite = compose_image_mask(image, mask, mask_opacity, mask_color)
-        return io.NodeOutput(composite, ui=io.PreviewImage(composite, cls=cls))
+        return io.NodeOutput(composite, ui={"images": _save_preview(composite, cls)})
