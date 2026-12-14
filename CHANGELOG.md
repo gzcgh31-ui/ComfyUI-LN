@@ -1,5 +1,9 @@
 # ComfyUI-LN 更新说明
 
+## v3.8.3
+
+- LN-遮罩模糊生长改回 GPU 计算（与 KJ 一样主动上 GPU 逐像素膨胀/腐蚀，软遮罩按灰度直接处理）；此前 CPU 距离变换分 16 层算软遮罩，大图要 8 秒多。无 GPU 时仍走 CPU 距离变换。
+
 ## v3.8.2
 
 - 修复 LN-图像与遮罩预览运行报错：io 模块没有 PreviewImage，改用 ui.ImageSaveHelper 保存预览（与图像对比节点一致，旧版回退核心 PreviewImage）。
