@@ -4,6 +4,7 @@ from .detector_loader import LNDetectorLoader
 from .float_value import LNFloatValue
 from .face_align import LNFaceAlign
 from .face_rectify import LNFaceRectify
+from .face_restore import LNFaceRestore
 from .gpt_image import LNGPTImage2
 from .image_compare import LNImageCompare
 from .image_mask_preview import LNImageMaskPreview
@@ -32,6 +33,7 @@ NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
     LNDetectorLoader,
     LNFaceAlign,
     LNFaceRectify,
+    LNFaceRestore,
     LNGPTImage2,
     LNImageCompare,
     LNImageConcat,
@@ -63,6 +65,7 @@ __all__ = [
     "LNDetectorLoader",
     "LNFaceAlign",
     "LNFaceRectify",
+    "LNFaceRestore",
     "LNGPTImage2",
     "LNImageCompare",
     "LNImageConcat",

@@ -1,6 +1,6 @@
 # LN-遮罩模糊生长
 
-遮罩生长/收缩并可边缘模糊（参考 KJ GrowMaskWithBlur，参数一致，实现改为距离变换一次算出，大 expand 也快）：expand 正值生长、负值收缩；incremental_expandrate 让每帧生长量逐帧累加（视频遮罩）；lerp_alpha/decay_factor 做帧间时序平滑；fill_holes 填补孔洞。输出处理后遮罩与反转遮罩。
+遮罩生长/收缩并可边缘模糊（参考 KJ GrowMaskWithBlur，参数一致，expand 正值生长、负值收缩；incremental_expandrate 让每帧生长量逐帧累加（视频遮罩）；lerp_alpha/decay_factor 做帧间时序平滑；fill_holes 填补孔洞。输出处理后遮罩与反转遮罩。
 
 ## 输入（从上到下）
 

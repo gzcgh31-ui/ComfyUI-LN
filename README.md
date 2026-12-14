@@ -12,6 +12,7 @@ A personal ComfyUI V3 multi-node pack. All nodes live under the `LN` root catego
 | LN-Image Compare | `LN/图像` | Draggable A/B divider comparison preview |
 | LN-Multi Image Concat | `LN/图像` | Concatenate images horizontally, vertically, or in a grid; two-image split modes |
 | LN-Face Rectify | `LN/图像` | Auto-straighten tilted/sideways face photos by the eye line |
+| LN-Face Angle Restore | `LN/图像` | Rotate a rectified image back to its original angle (pairs with LN-Face Rectify) |
 | LN-Face Align | `LN/图像` | Align a face to a reference face or a standard template (similarity transform) |
 | LN-Remove Solid Background | `LN/图像` | Remove a solid-color background, outputs cutout, mask and inpaint mask |
 | LN-Outpaint Board | `LN/图像` | Drag-to-edit outpaint region with ratio lock and size caps |

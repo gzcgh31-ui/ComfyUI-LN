@@ -1212,5 +1212,50 @@
         "tooltip": "The edited mask."
       }
     }
+  },
+  "LNFaceRestore": {
+    "display_name": "LN-Face Angle Restore",
+    "description": "Pairs with LN-Face Rectify: connect the rectify node's Applied Angle output to this node's angle input and the straightened image rotates back to its original tilt (including 90° orientation fixes), handy when processing on the upright image and then pasting back at the original angle. The angle can also be typed manually; 0 passes the image through unchanged. Face Center mode requires the mediapipe package (pip install mediapipe).",
+    "inputs": {
+      "image": {
+        "name": "Image",
+        "tooltip": "The rectified (straightened) image; batches are restored frame by frame with their own angles, outputs aligned to the largest size."
+      },
+      "angle": {
+        "name": "Applied Angle",
+        "tooltip": "The rotation angle applied during rectification, in degrees: connect LN-Face Rectify's Applied Angle output directly (batches map frame by frame), or type a single value broadcast to all frames. 0 passes the image through."
+      },
+      "center_mode": {
+        "name": "Rotation Center",
+        "tooltip": "Face Center re-detects the eye midpoint on the current image as the rotation center (same as rectification; falls back to Image Center when no face is found); Image Center rotates around the frame center. Match the rectify node's setting.",
+        "options": {
+          "人脸中心": "Face Center",
+          "图像中心": "Image Center"
+        }
+      },
+      "edge_mode": {
+        "name": "Edge Handling",
+        "tooltip": "How to treat the triangles the reverse rotation exposes: Inscribed Crop cuts to the largest inscribed rectangle (no smear, smaller output); Edge Replicate keeps the size and stretches edge pixels; Expand Canvas grows the canvas and keeps the whole picture. Pairing tip: Expand Canvas when rectifying plus Inscribed Crop when restoring keeps the whole picture at close to the original size (slightly off at large angles); corners already cropped away during rectification cannot come back.",
+        "options": {
+          "内接裁剪": "Inscribed Crop",
+          "边缘复制": "Edge Replicate",
+          "扩展画布": "Expand Canvas"
+        }
+      },
+      "select_mode": {
+        "name": "Face Selection",
+        "tooltip": "Face Center mode only: with several faces, which face's eye midpoint is the rotation center — Largest Face takes the biggest, Nearest Center the one closest to the frame center.",
+        "options": {
+          "最大人脸": "Largest Face",
+          "最靠中心": "Nearest Center"
+        }
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Restored Image",
+        "tooltip": "The image rotated back to its original angle; frames with angle 0 are kept as-is. Batch outputs are padded to the largest frame size."
+      }
+    }
   }
 }
