@@ -1,6 +1,6 @@
 # LN-Mask Grow & Blur
 
-Grows/shrinks a mask with optional edge blur (parameters match KJ GrowMaskWithBlur; the implementation uses a distance transform so large expand values stay fast): positive expand grows, negative shrinks; incremental_expandrate accumulates per frame (video masks); lerp_alpha/decay_factor smooth across frames; fill_holes fills enclosed holes. Outputs the processed mask and its inverse.
+Grows/shrinks a mask with optional edge blur (parameters match KJ GrowMaskWithBlur; runs on GPU like KJ, with a CPU distance-transform fallback when no GPU is available): positive expand grows, negative shrinks; incremental_expandrate accumulates per frame (video masks); lerp_alpha/decay_factor smooth across frames; fill_holes fills enclosed holes. Outputs the processed mask and its inverse.
 
 ## Inputs (top to bottom)
 

@@ -869,7 +869,7 @@
   },
   "LNSimpleSegDetector": {
     "display_name": "LN-SimpleSegDetector",
-    "description": "Simple Seg detection (same flow as Impact Pack's SimpleDetectorForEach): the bbox detector produces SEGS first, then masks are refined by what is connected — a SAM model refines masks per box, otherwise a segm detector refines them, and when bbox and segm come from the same segm model the segm result is used directly. Outputs SEGS (Impact format, feeds Detailer nodes), a combined mask and a mask batch. Image batches are not supported (same as Impact).",
+    "description": "Simple Seg detection (same flow as Impact Pack's SimpleDetectorForEach): the bbox detector produces SEGS first, then masks are refined by what is connected — a SAM model refines masks per box, otherwise a segm detector refines them, and when bbox and segm come from the same segm model the segm result is used directly. Outputs SEGS (Impact format, feeds Detailer nodes), a combined mask, a mask batch and a mask list (one full-image mask per target, processed one by one downstream). Image batches are not supported (same as Impact).",
     "inputs": {
       "bbox_detector": {
         "name": "Bbox Detector",
@@ -1091,7 +1091,7 @@
   },
   "LNMaskGrowBlur": {
     "display_name": "LN-Mask Grow & Blur",
-    "description": "Grows/shrinks a mask with optional edge blur (parameters match KJ GrowMaskWithBlur; the implementation uses a distance transform so large expand values stay fast): positive expand grows, negative shrinks; incremental_expandrate accumulates per frame (video masks); lerp_alpha/decay_factor smooth across frames; fill_holes fills enclosed holes. Outputs the processed mask and its inverse.",
+    "description": "Grows/shrinks a mask with optional edge blur (parameters match KJ GrowMaskWithBlur; runs on GPU like KJ, with a CPU distance-transform fallback when no GPU is available): positive expand grows, negative shrinks; incremental_expandrate accumulates per frame (video masks); lerp_alpha/decay_factor smooth across frames; fill_holes fills enclosed holes. Outputs the processed mask and its inverse.",
     "inputs": {
       "mask": {
         "name": "Mask",
@@ -1259,6 +1259,62 @@
       "0": {
         "name": "Restored Image",
         "tooltip": "The image rotated back to its original angle; frames with angle 0 are kept as-is. Batch outputs are padded to the largest frame size."
+      }
+    }
+  },
+  "LNTextRedraw": {
+    "display_name": "LN-Text Redraw",
+    "description": "Redraws text onto a clean background image from OCR results: paste <ref>text</ref><box><x1><y1><x2><y2></box> entries (coordinates are 0-1000 relative values), font size auto-fits each box, and positions stay put however the background is scaled. Color can be picked manually or sampled per box from the original image; slanted text can be angle-estimated from the original and drawn rotated. Fonts come from the plugin fonts/ folder only. For crisp HD text, upscale the background first, then feed it here.",
+    "inputs": {
+      "image": {
+        "name": "Background",
+        "tooltip": "The clean background without text; batches get the same OCR text drawn frame by frame, output keeps the input size and Alpha."
+      },
+      "ocr_text": {
+        "name": "OCR Text",
+        "tooltip": "Paste the OCR result as <ref>text</ref><box><x1><y1><x2><y2></box> entries with 0-1000 relative coordinates; commas or newlines between entries are fine."
+      },
+      "font": {
+        "name": "Font",
+        "tooltip": "Lists only fonts in the plugin fonts/ folder; restart ComfyUI after adding fonts. When fonts/ is empty the default font (Source Han Sans) downloads on first use. If the original font is not in the folder the result only approximates it."
+      },
+      "color_mode": {
+        "name": "Color Mode",
+        "tooltip": "Manual Color: all text uses the color picker below. Sample from Original: connect Original and each segment's color is sampled from its box (e.g. gold text on black comes back automatically).",
+        "options": {
+          "手动颜色": "Manual Color",
+          "原图采样": "Sample from Original"
+        }
+      },
+      "color": {
+        "name": "Text Color",
+        "tooltip": "Text color in Manual Color mode (color picker); ignored when sampling from the original."
+      },
+      "bold": {
+        "name": "Bold Stroke",
+        "tooltip": "On: stroke proportional to font size simulates bold (typical for the original artwork). Turn off when the font itself is already bold."
+      },
+      "angle_mode": {
+        "name": "Angle Mode",
+        "tooltip": "Auto Estimate: with Original connected, each box's tilt is estimated from its text pixels and drawn rotated (no original = no rotation). No Rotation: all text drawn horizontally.",
+        "options": {
+          "自动估角度": "Auto Estimate",
+          "不旋转": "No Rotation"
+        }
+      },
+      "size_scale": {
+        "name": "Size Scale",
+        "tooltip": "Overall font size multiplier; 1 auto-fits each box, raise if text looks small overall, lower if too big."
+      },
+      "original_image": {
+        "name": "Original (optional)",
+        "tooltip": "The original image with text: color sampling and angle estimation read from it; its size may differ from the background (relative coordinates). Not needed for Manual Color + No Rotation."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Redrawn Image",
+        "tooltip": "Background with the text drawn back on, same size as the background."
       }
     }
   }

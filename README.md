@@ -37,6 +37,7 @@ A personal ComfyUI V3 multi-node pack. All nodes live under the `LN` root catego
 | LN-Mask Grow & Blur | `LN/遮罩` | Mask grow/shrink + blur via distance transform (KJ-compatible params) |
 | LN-Preview Bridge (Image) | `LN/工具` | Edit mask over image in mask editor (Impact PreviewBridge behavior) |
 | LN-Preview Bridge (Latent) | `LN/工具` | Edit mask over latent preview (Impact PreviewBridgeLatent behavior) |
+| LN-Text Redraw | `LN/文本` | Redraw OCR text (`<ref>/<box>` relative coords) onto a clean background, with color sampling and slant estimation |
 
 ## Install
 

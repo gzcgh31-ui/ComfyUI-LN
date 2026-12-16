@@ -1,6 +1,6 @@
 # LN-SimpleSegDetector
 
-Simple Seg detection (same flow as Impact Pack's SimpleDetectorForEach): the bbox detector produces SEGS first, then masks are refined by what is connected — a SAM model refines masks per box, otherwise a segm detector refines them, and when bbox and segm come from the same segm model the segm result is used directly. Outputs SEGS (Impact format, feeds Detailer nodes), a combined mask and a mask batch. Image batches are not supported (same as Impact).
+Simple Seg detection (same flow as Impact Pack's SimpleDetectorForEach): the bbox detector produces SEGS first, then masks are refined by what is connected — a SAM model refines masks per box, otherwise a segm detector refines them, and when bbox and segm come from the same segm model the segm result is used directly. Outputs SEGS (Impact format, feeds Detailer nodes), a combined mask, a mask batch and a mask list (one full-image mask per target, processed one by one downstream). Image batches are not supported (same as Impact).
 
 ## Inputs
 

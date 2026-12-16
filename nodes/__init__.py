@@ -26,6 +26,7 @@ from .stitcher import LNStitcher
 from .string_merge import LNStringMerge
 from .stitcher_bounding_box import LNStitcherBoundingBox
 from .text_adder import LNTextAdder
+from .text_redraw import LNTextRedraw
 from .watermark import LNWatermark
 
 
@@ -51,6 +52,7 @@ NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
     LNStitcher,
     LNStitcherBoundingBox,
     LNTextAdder,
+    LNTextRedraw,
     LNWatermark,
     LNFloatValue,
     LNImageMaskPreview,
@@ -83,6 +85,7 @@ __all__ = [
     "LNStitcher",
     "LNStitcherBoundingBox",
     "LNTextAdder",
+    "LNTextRedraw",
     "LNWatermark",
     "LNStringMerge",
     "LNPreviewBridgeLatent",
