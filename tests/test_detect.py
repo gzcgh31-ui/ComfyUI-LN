@@ -306,6 +306,10 @@ class SegsPostTests(unittest.TestCase):
         self.assertEqual(batch.shape, (1, 120, 160))
         empty = detect_common.segs_to_mask_batch(((120, 160), []))
         self.assertEqual(empty.shape, (0, 120, 160))
+        mask_list = detect_common.segs_to_mask_list(segs)
+        self.assertEqual(len(mask_list), 1)
+        self.assertEqual(mask_list[0].shape, (1, 120, 160))
+        self.assertEqual(detect_common.segs_to_mask_list(((120, 160), [])), [])
 
     def test_dilate_segs(self):
         out = detect_common.dilate_segs(_make_segs(), 3)
@@ -332,7 +336,7 @@ class SimpleSegDetectorTests(unittest.TestCase):
         return simple_seg.LNSimpleSegDetector.execute(self._bbox_detector(), _image(), **defaults)
 
     def test_bbox_only(self):
-        segs, combined, batch = self._run()
+        segs, combined, batch, mask_list = self._run()
         self.assertEqual(len(segs[1]), 1)
         # crop_factor=1 crops the 61x61 rectangle mask to the 60x60 crop region
         self.assertEqual(combined.sum().item(), 60 * 60)
@@ -340,7 +344,7 @@ class SimpleSegDetectorTests(unittest.TestCase):
 
     def test_sam_refines(self):
         sam = _fake_sam()
-        segs, combined, _ = self._run(sam_model_opt=sam)
+        segs, combined, _, _ = self._run(sam_model_opt=sam)
         self.assertEqual(len(sam.sam_wrapper.calls), 1)
         self.assertEqual(combined.sum().item(), 60 * 60)
 
@@ -353,7 +357,7 @@ class SimpleSegDetectorTests(unittest.TestCase):
             )
 
     def test_no_segm_placeholder_ignored(self):
-        segs, combined, _ = self._run(segm_detector_opt=detect_common.LNNoSegmDetector())
+        segs, combined, _, _ = self._run(segm_detector_opt=detect_common.LNNoSegmDetector())
         self.assertEqual(combined.sum().item(), 60 * 60)
 
     def test_segm_same_model_fast_path(self):
@@ -363,7 +367,7 @@ class SimpleSegDetectorTests(unittest.TestCase):
         bbox_detector = detect_common.LNBBoxDetector(model)
         segm_detector = detect_common.LNSegmDetector(model, bbox_detector)
         # bbox_threshold 0.9 would drop the box; sub_threshold 0.5 keeps it via segm
-        segs, combined, _ = simple_seg.LNSimpleSegDetector.execute(
+        segs, combined, _, _ = simple_seg.LNSimpleSegDetector.execute(
             bbox_detector, _image(), 0.9, 0, 1.0, 10, 0.5, 0, 0, 0.7, segm_detector_opt=segm_detector
         )
         self.assertEqual(len(segs[1]), 1)
@@ -374,7 +378,7 @@ class SimpleSegDetectorTests(unittest.TestCase):
         mask = _rect_mask(h, w, 30, 40, 70, 80)
         segm_model = _FakeYoloModel([([20, 30, 80, 90], 0, 0.9, mask)])
         segm_detector = detect_common.LNSegmDetector(segm_model)  # own bbox_detector
-        segs, combined, _ = self._run(segm_detector_opt=segm_detector)
+        segs, combined, _, _ = self._run(segm_detector_opt=segm_detector)
         self.assertAlmostEqual(combined.sum().item(), 40 * 40, delta=2)
 
 
@@ -445,7 +449,7 @@ class SchemaTests(unittest.TestCase):
                     "sam_model_opt",
                     "segm_detector_opt",
                 ],
-                ["segs", "combined_mask", "mask_batch"],
+                ["segs", "combined_mask", "mask_batch", "mask_list"],
             ),
         ]:
             schema = node.define_schema()

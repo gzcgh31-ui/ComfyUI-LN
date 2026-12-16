@@ -936,6 +936,10 @@
       "2": {
         "name": "Mask Batch",
         "tooltip": "One full-image mask per target; empty batch when nothing is detected."
+      },
+      "3": {
+        "name": "Mask List",
+        "tooltip": "One full-image mask per target as a list; downstream nodes process them one by one. Empty list when nothing is detected."
       }
     }
   },

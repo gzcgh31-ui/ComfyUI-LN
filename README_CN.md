@@ -192,7 +192,7 @@
 
 - 分类：`LN/检测分割`
 - 用途：与 Impact Pack 的 SimpleDetectorForEach 相同流程：bbox 检测生成 SEGS，再用 SAM 或 segm 检测器细化遮罩。
-- 输出：`SEGS`（Impact 格式，可接 Detailer）、合并遮罩、遮罩批量。不支持批量图像。
+- 输出：`SEGS`（Impact 格式，可接 Detailer）、合并遮罩、遮罩批量、遮罩列表（每个目标一张全图遮罩，下游逐个处理）。不支持批量图像。
 
 ### LN-移除纯色背景
 

@@ -27,6 +27,7 @@ Simple Seg detection (same flow as Impact Pack's SimpleDetectorForEach): the bbo
 | `segs` | SEGS | Detections in Impact format (cropped image/mask, confidence, crop region, bbox, label). |
 | `combined_mask` | MASK | All target masks combined into one full-image mask. |
 | `mask_batch` | MASK | One full-image mask per target; empty batch when nothing is detected. |
+| `mask_list` | MASK (list) | One full-image mask per target as a list; downstream nodes process them one by one. Empty list when nothing is detected. |
 
 ## Notes
 

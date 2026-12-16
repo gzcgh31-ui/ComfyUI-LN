@@ -388,7 +388,7 @@ def inference_bbox(model, image: Image.Image, confidence: float = 0.3):
         labels.append(result.names[int(result.boxes[i].cls.item())])
         boxes.append(bboxes[i])
         masks.append(mask)
-        confs.append(float(result.boxes[i].conf.cpu().numpy()))
+        confs.append(float(result.boxes[i].conf.item()))
     return labels, boxes, masks, confs
 
 
@@ -427,7 +427,7 @@ def inference_segm(model, image: Image.Image, confidence: float = 0.3):
         labels.append(result.names[int(result.boxes[i].cls.item())])
         boxes.append(bboxes[i])
         masks.append(scaled.squeeze().numpy().astype(np.float32))
-        confs.append(float(result.boxes[i].conf.cpu().numpy()))
+        confs.append(float(result.boxes[i].conf.item()))
     return labels, boxes, masks, confs
 
 
@@ -963,3 +963,9 @@ def segs_to_mask_batch(segs) -> torch.Tensor:
         full[y1:y2, x1:x2] = np.maximum(full[y1:y2, x1:x2], _mask_2d(seg.cropped_mask))
         masks.append(full)
     return torch.from_numpy(np.stack(masks)).float()
+
+
+def segs_to_mask_list(segs) -> list[torch.Tensor]:
+    """每个 SEG 一张全图尺寸遮罩 [1,H,W]，组成列表（下游逐个处理用）。"""
+    batch = segs_to_mask_batch(segs)
+    return [batch[i : i + 1] for i in range(batch.shape[0])]

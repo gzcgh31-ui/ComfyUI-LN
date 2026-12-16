@@ -11,6 +11,7 @@ from .detect_common import (
     segs_bitwise_and_mask,
     segs_to_combined_mask,
     segs_to_mask_batch,
+    segs_to_mask_list,
 )
 
 BBoxDetectorType = io.Custom("BBOX_DETECTOR")
@@ -30,7 +31,7 @@ class LNSimpleSegDetector(io.ComfyNode):
                 "简易 Seg 检测（与 Impact Pack 的 SimpleDetectorForEach 相同流程）：先用 bbox 检测器出框生成 SEGS，"
                 "再按连接情况细化遮罩——连了 SAM 模型就用 SAM 按框出像素级遮罩；没连 SAM 但连了 segm 检测器就用 segm 遮罩细化；"
                 "bbox 与 segm 来自同一个 segm 模型时直接用 segm 结果。输出 SEGS（与 Impact Pack 的 SEGS 格式一致，可接 Detailer）、"
-                "合并遮罩和遮罩批量。不支持批量图像（与 Impact 相同）。"
+                "合并遮罩、遮罩批量和遮罩列表（每个目标一张全图遮罩，逐个处理用）。不支持批量图像（与 Impact 相同）。"
             ),
             search_aliases=["简易Seg检测", "SimpleDetector", "Seg检测", "检测分割"],
             inputs=[
@@ -139,6 +140,12 @@ class LNSimpleSegDetector(io.ComfyNode):
                 SegsType.Output("segs", display_name="segs"),
                 io.Mask.Output("combined_mask", display_name="合并遮罩"),
                 io.Mask.Output("mask_batch", display_name="遮罩批量"),
+                io.Mask.Output(
+                    "mask_list",
+                    display_name="遮罩列表",
+                    is_output_list=True,
+                    tooltip="每个检测目标一张全图尺寸遮罩组成的列表，下游节点会逐个处理（如逐个修复/保存）；没有检测到目标时为空列表。",
+                ),
             ],
         )
 
@@ -186,4 +193,4 @@ class LNSimpleSegDetector(io.ComfyNode):
                 mask = segs_to_combined_mask(segm_segs)
                 segs = segs_bitwise_and_mask(segs, mask)
         segs = dilate_segs(segs, post_dilation or 0)
-        return io.NodeOutput(segs, segs_to_combined_mask(segs), segs_to_mask_batch(segs))
+        return io.NodeOutput(segs, segs_to_combined_mask(segs), segs_to_mask_batch(segs), segs_to_mask_list(segs))

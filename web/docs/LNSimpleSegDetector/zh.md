@@ -1,6 +1,6 @@
 # LN-简易Seg检测
 
-简易 Seg 检测（与 Impact Pack 的 SimpleDetectorForEach 相同流程）：先用 bbox 检测器出框生成 SEGS，再按连接情况细化遮罩——连了 SAM 模型就用 SAM 按框出像素级遮罩；没连 SAM 但连了 segm 检测器就用 segm 遮罩细化；bbox 与 segm 来自同一个 segm 模型时直接用 segm 结果。输出 SEGS（与 Impact Pack 的 SEGS 格式一致，可接 Detailer）、合并遮罩和遮罩批量。不支持批量图像（与 Impact 相同）。
+简易 Seg 检测（与 Impact Pack 的 SimpleDetectorForEach 相同流程）：先用 bbox 检测器出框生成 SEGS，再按连接情况细化遮罩——连了 SAM 模型就用 SAM 按框出像素级遮罩；没连 SAM 但连了 segm 检测器就用 segm 遮罩细化；bbox 与 segm 来自同一个 segm 模型时直接用 segm 结果。输出 SEGS（与 Impact Pack 的 SEGS 格式一致，可接 Detailer）、合并遮罩、遮罩批量和遮罩列表。不支持批量图像（与 Impact 相同）。
 
 ## 输入（从上到下）
 
@@ -27,6 +27,7 @@
 | `segs` | SEGS | 检测结果（Impact 格式）：每个目标带裁切图、裁切遮罩、置信度、裁切区域、检测框和类别名，可接 Detailer 等节点。 |
 | `合并遮罩` | MASK | 所有目标遮罩合并成的一张整图遮罩。 |
 | `遮罩批量` | MASK | 每个目标一张整图遮罩组成的批量；无检测时为空批量。 |
+| `遮罩列表` | MASK（列表） | 每个目标一张整图遮罩组成的列表，下游逐个处理；无检测时为空列表。 |
 
 ## 说明
 
