@@ -81,3 +81,13 @@ which permits use, study, modification and redistribution.
   SAM_MODEL / SEGS) follow ComfyUI-Impact-Pack / ComfyUI-Impact-Subpack
   (GPL-3.0) for interoperability; the implementation in this plugin is
   written independently and contains no Impact Pack code.
+
+## ComfyUI-Easy-Use (behavior reference)
+
+The LN-细节迁移 node replicates the behavior of ComfyUI-Easy-Use's
+Image Detail Transfer node (frequency-separation style detail transfer
+with 11 standard blend modes). The blend formulas are standard image
+compositing mathematics; the implementation in `nodes/detail_transfer.py`
+is original code written for this pack, not copied from Easy-Use.
+
+Source: https://github.com/yolain/ComfyUI-Easy-Use

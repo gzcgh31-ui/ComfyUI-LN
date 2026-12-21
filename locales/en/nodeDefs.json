@@ -1317,5 +1317,54 @@
         "tooltip": "Background with the text drawn back on, same size as the background."
       }
     }
+  },
+  "LNDetailTransfer": {
+    "display_name": "LN-Detail Transfer",
+    "description": "Transfers texture detail from a detail image onto a target image: the target provides color and lighting (low frequency), the detail image provides texture, combined by blend mode — a frequency-separation style effect. Output size matches the detail image; the target is resized automatically when sizes differ. An optional mask limits the transfer area. Behavior references Easy-Use's Image Detail Transfer with the same parameters and blend modes; the node shows its own preview.",
+    "inputs": {
+      "target": {
+        "name": "Target",
+        "tooltip": "Provides color and lighting (low frequency), e.g. an upscaled/restored image. Resized to the detail image size when different; output size matches the detail image. Alpha is preserved."
+      },
+      "source": {
+        "name": "Detail Image",
+        "tooltip": "Provides texture detail, e.g. the original or an HD image. Output size matches this image."
+      },
+      "mode": {
+        "name": "Blend Mode",
+        "tooltip": "Add = target low frequency + detail high frequency (standard detail transfer, most common); Multiply darkens overall; Screen brightens; Overlay boosts contrast by target brightness; Soft Light is a gentle contrast boost; Hard Light is a strong one; Color Dodge blows out highlights; Color Burn crushes shadows; Difference brightens where the images differ; Exclusion is a low-contrast inverted blend; Divide corrects the target by the detail image's local brightness ratio. When unsure, use Add.",
+        "options": {
+          "相加": "Add",
+          "正片叠底": "Multiply",
+          "滤色": "Screen",
+          "叠加": "Overlay",
+          "柔光": "Soft Light",
+          "强光": "Hard Light",
+          "颜色减淡": "Color Dodge",
+          "颜色加深": "Color Burn",
+          "差值": "Difference",
+          "排除": "Exclusion",
+          "划分": "Divide"
+        }
+      },
+      "blur_sigma": {
+        "name": "Blur Sigma",
+        "tooltip": "Blur radius separating low frequency from detail: small (e.g. 1) transfers only the finest texture; large also transfers local light/shade variation. Typically 1-3."
+      },
+      "blend_factor": {
+        "name": "Blend Factor",
+        "tooltip": "Transfer strength: 1 = full transfer, 0 = original target (resized), between weakens, above 1 strengthens (may clip), negative reverses the detail."
+      },
+      "mask": {
+        "name": "Mask (optional)",
+        "tooltip": "Optional. Limits the transfer area: 1 = full transfer, 0 = keep target, in between blends. Resized automatically when its size differs from the detail image."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Image",
+        "tooltip": "The result, same size as the detail image; the node also previews it."
+      }
+    }
   }
 }

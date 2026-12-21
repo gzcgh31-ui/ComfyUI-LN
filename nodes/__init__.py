@@ -1,5 +1,6 @@
 from comfy_api.latest import io
 
+from .detail_transfer import LNDetailTransfer
 from .detector_loader import LNDetectorLoader
 from .float_value import LNFloatValue
 from .face_align import LNFaceAlign
@@ -31,6 +32,7 @@ from .watermark import LNWatermark
 
 
 NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
+    LNDetailTransfer,
     LNDetectorLoader,
     LNFaceAlign,
     LNFaceRectify,
@@ -64,6 +66,7 @@ NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
 
 
 __all__ = [
+    "LNDetailTransfer",
     "LNDetectorLoader",
     "LNFaceAlign",
     "LNFaceRectify",
