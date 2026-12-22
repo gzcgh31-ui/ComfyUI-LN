@@ -5,6 +5,14 @@
 遮罩面积条件、外补画板、随机种、滑条、浮点数、合并字符串、图像与遮罩预览、遮罩模糊生长、桥接预览（图像/Latent）、图像水印、细节迁移、Krea2编辑补丁、纯色背景移除、人脸自动矫正、人脸角度还原、面部对齐、检测加载器、SAM 加载器和简易 Seg 检测节点，
 全部节点统一归入 `LN` 根分类。
 
+另外带一个界面功能：**模型下拉悬停预览**——在任意 LoRA / Checkpoint /
+扩散模型下拉列表（包括官方 LoraLoader、CheckpointLoaderSimple、UNETLoader）里
+把鼠标停在某个模型名字上，旁边浮出预览图。预览图与模型文件放同一文件夹、
+同名即可，如 `xxx.safetensors` 配 `xxx.png` 或 `xxx.preview.png`
+（支持 png/jpg/jpeg/webp/gif，Civitai 下载的预览图命名可直接用）；没有预览图
+不弹空框。同名文件跨类别冲突时按 LoRA > Checkpoint > 扩散模型取第一个有
+预览图的。设置里可关（LN 模型悬停预览，默认开）。
+
 ## 当前节点
 
 ### LN-面部对齐

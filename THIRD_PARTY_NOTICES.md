@@ -124,3 +124,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+The model dropdown hover preview (`nodes/model_preview.py`,
+`web/model_hover_preview.js`) follows the same-name preview image lookup and
+menu hover popup behavior of ComfyUI-LoRA-Preview, adapted to LN routes and
+generic dropdown detection. ComfyUI-LoRA-Preview is MIT licensed.
+
+Source: https://github.com/shhostweb-beep/ComfyUI-LoRA-Preview

@@ -1,5 +1,9 @@
 # ComfyUI-LN 更新说明
 
+## v3.13.0
+
+- 新增模型下拉悬停预览（不新增节点，共 31 个节点）：在任意 LoRA / Checkpoint / 扩散模型下拉列表（包括官方 LoraLoader、CheckpointLoaderSimple、UNETLoader）里把鼠标停在某个模型名字上，旁边浮出预览图。预览图与模型文件放同一文件夹、同名即可，如 `xxx.safetensors` 配 `xxx.png` 或 `xxx.preview.png`（支持 png/jpg/jpeg/webp/gif，Civitai 下载的预览图命名可直接用）；没有预览图不弹空框。同名文件跨类别冲突时按 LoRA > Checkpoint > 扩散模型取第一个有预览图的。设置里可关（LN 模型悬停预览，默认开）。更新后需 Ctrl+F5 硬刷新页面。
+
 ## v3.12.0
 
 - 新增 LN-Krea2编辑补丁（LN/工具，共 31 个节点）：完全仿照 ostris 的 Krea 2 Ostris Edit Model Patch，给 Krea 2 模型打补丁读 conditioning 里的参考图 latent（index_timestep_zero，与 ai-toolkit 编辑训练一致）；KV缓存开关对应原版 kv_cache，kv_cache 训练的 LoRA 必须打开（官方核心没有这套隔离几何），普通编辑 LoRA 保持关闭。参考图由编码节点塞进 conditioning，本节点只连模型。

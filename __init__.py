@@ -11,6 +11,13 @@ from comfy_api.latest import ComfyExtension, io
 
 from .nodes import NODE_CLASSES
 
+try:
+    from .nodes import model_preview as _model_preview
+
+    _model_preview.register_routes()
+except Exception:
+    pass
+
 
 WEB_DIRECTORY = "./web"
 

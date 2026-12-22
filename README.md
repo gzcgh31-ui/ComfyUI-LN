@@ -68,6 +68,15 @@ Only packages ComfyUI does not bundle are declared (loose lower bounds, no upper
 
 ## Notes
 
+- **Model dropdown hover preview**: hovering a model name in any LoRA /
+  Checkpoint / diffusion-model dropdown (including the stock LoraLoader,
+  CheckpointLoaderSimple and UNETLoader) shows its preview image beside the
+  list. Put the image next to the model file with the same name, e.g.
+  `xxx.safetensors` + `xxx.png` or `xxx.preview.png`
+  (png/jpg/jpeg/webp/gif; Civitai preview naming works as-is).
+  No preview image, no popup. Same-named files across categories resolve in
+  LoRA > Checkpoint > diffusion-model order. Toggle in Settings
+  (LN 模型悬停预览, on by default).
 - The GPT Image node calls an external OpenAI-compatible image service and may consume credits.
 - Third-party attributions (rgthree-comfy seed code, MediaPipe model, fonts) are in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 - Version history: [CHANGELOG.md](CHANGELOG.md).
