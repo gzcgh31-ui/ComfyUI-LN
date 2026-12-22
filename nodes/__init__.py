@@ -12,6 +12,7 @@ from .image_mask_preview import LNImageMaskPreview
 from .image_concat import LNImageConcat
 from .image_title import LNImageTitle
 from .is_empty import LNIsEmpty
+from .krea2_ostris_patch import LNKrea2OstrisEditPatch
 from .mask_area_condition import LNMaskAreaCondition
 from .mask_bounding_box import LNMaskBoundingBox
 from .mask_crop import LNMaskCrop
@@ -42,6 +43,7 @@ NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
     LNImageConcat,
     LNImageTitle,
     LNIsEmpty,
+    LNKrea2OstrisEditPatch,
     LNMaskAreaCondition,
     LNMaskBoundingBox,
     LNMaskCrop,
@@ -76,6 +78,7 @@ __all__ = [
     "LNImageConcat",
     "LNImageTitle",
     "LNIsEmpty",
+    "LNKrea2OstrisEditPatch",
     "LNMaskAreaCondition",
     "LNMaskBoundingBox",
     "LNMaskCrop",

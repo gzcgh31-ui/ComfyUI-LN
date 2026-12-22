@@ -1366,5 +1366,25 @@
         "tooltip": "The result, same size as the detail image; the node also previews it."
       }
     }
+  },
+  "LNKrea2OstrisEditPatch": {
+    "display_name": "LN-Krea2 Edit Patch",
+    "description": "Patches a Krea 2 model so it consumes the reference latents carried in the conditioning (index_timestep_zero method, matching ai-toolkit edit training), faithfully replicating ostris's Krea 2 Ostris Edit Model Patch. Reference images are attached to the conditioning by an encode node (e.g. Text Encode Krea 2 Ostris Edit or the official ReferenceLatent); this node only takes the model wire. With no reference latents the patched model behaves exactly like stock, so it is safe to leave in the graph. Recent ComfyUI core supports reference latents natively (joint attention) but has no kv_cache isolated geometry; LoRAs trained with kv_cache must use this node with KV Cache on.",
+    "inputs": {
+      "model": {
+        "name": "Model",
+        "tooltip": "The Krea 2 model, after the edit LoRA: Load Diffusion Model → Load LoRA → this node → KSampler. Reference images do not connect here; an encode node attaches them to the conditioning."
+      },
+      "kv_cache": {
+        "name": "KV Cache",
+        "tooltip": "The original kv_cache toggle: reference K/V are precomputed in one t=0 pass (refs attend only to each other) and injected every step, so refs never ride along in the per-step sequence. Only for LoRAs trained with ai-toolkit's kv_cache option; leave off for normal edit LoRAs or the output will be wrong."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Model",
+        "tooltip": "The patched model; feed it to the sampler."
+      }
+    }
   }
 }

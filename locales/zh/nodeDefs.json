@@ -1230,5 +1230,24 @@
         "name": "图像"
       }
     }
+  },
+  "LNKrea2OstrisEditPatch": {
+    "display_name": "LN-Krea2编辑补丁",
+    "description": "给 Krea 2 模型打补丁，让它能读 conditioning 里的参考图 latent（index_timestep_zero 方式，与 ai-toolkit 编辑训练一致），完全仿照 ostris 的 Krea 2 Ostris Edit Model Patch。参考图由编码节点（如 Text Encode Krea 2 Ostris Edit 或官方 ReferenceLatent）塞进 conditioning，本节点只连模型；没有参考图时与原版模型完全一致，可常驻工作流。新版 ComfyUI 核心已原生支持参考图联合注意力，但没有 kv_cache 隔离几何，kv_cache 训练的 LoRA 必须用本节点并打开 KV缓存。",
+    "inputs": {
+      "model": {
+        "name": "模型",
+        "tooltip": "Krea 2 模型（编辑 LoRA 加载之后再连进来）：连线顺序 模型加载 → LoRA → 本节点 → 采样器。参考图不连本节点，由编码节点塞进 conditioning。"
+      },
+      "kv_cache": {
+        "name": "KV缓存",
+        "tooltip": "原版 kv_cache 开关：参考图的注意力 K/V 先单独算一遍（t=0、参考图只和自己算注意力）并缓存，每步直接注入，参考图不进每步序列。仅 ai-toolkit 用 kv_cache 训练的 LoRA 才开；普通编辑 LoRA 必须关，开了出图错误。"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "模型"
+      }
+    }
   }
 }

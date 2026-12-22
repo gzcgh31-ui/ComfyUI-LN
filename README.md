@@ -39,6 +39,7 @@ A personal ComfyUI V3 multi-node pack. All nodes live under the `LN` root catego
 | LN-Preview Bridge (Latent) | `LN/工具` | Edit mask over latent preview (Impact PreviewBridgeLatent behavior) |
 | LN-Text Redraw | `LN/文本` | Redraw OCR text (`<ref>/<box>` relative coords) onto a clean background, with color sampling and slant estimation |
 | LN-Detail Transfer | `LN/图像` | Transfer texture detail from a source image onto a target image (frequency-separation style, 11 blend modes, Easy-Use Image Detail Transfer behavior) |
+| LN-Krea2 Edit Patch | `LN/工具` | Patch Krea 2 to consume reference latents from conditioning (ostris Krea 2 Ostris Edit Model Patch replica, incl. kv_cache mode for kv_cache-trained LoRAs) |
 
 ## Install
 

@@ -1,5 +1,9 @@
 # ComfyUI-LN 更新说明
 
+## v3.12.0
+
+- 新增 LN-Krea2编辑补丁（LN/工具，共 31 个节点）：完全仿照 ostris 的 Krea 2 Ostris Edit Model Patch，给 Krea 2 模型打补丁读 conditioning 里的参考图 latent（index_timestep_zero，与 ai-toolkit 编辑训练一致）；KV缓存开关对应原版 kv_cache，kv_cache 训练的 LoRA 必须打开（官方核心没有这套隔离几何），普通编辑 LoRA 保持关闭。参考图由编码节点塞进 conditioning，本节点只连模型。
+
 ## v3.11.0
 
 - 新增 LN-细节迁移（LN/图像，共 30 个节点）：参考 Easy-Use 的 Image Detail Transfer，目标图提供颜色光影、细节图提供纹理细节，11 种混合模式（相加/正片叠底/滤色/叠加/柔光/强光/颜色减淡/颜色加深/差值/排除/划分）与模糊半径、混合强度参数一致；输出尺寸与细节图一致，可连遮罩限定区域，节点自带预览（不做 EasyUse 的保存系统）。批次正确广播，颜色减淡/加深/划分做了除零防护不会出 NaN。
