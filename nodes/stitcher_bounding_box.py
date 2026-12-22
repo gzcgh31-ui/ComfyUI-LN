@@ -80,10 +80,10 @@ class LNStitcherBoundingBox(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNStitcherBoundingBox",
-            display_name="LN-拼接器到边界框",
+            display_name="拼接器到边界框 LN",
             category="LN/遮罩",
             description=(
-                "读取 LN-遮罩裁剪或 Inpaint Crop 的拼接器，"
+                "读取 遮罩裁剪 LN或 Inpaint Crop 的拼接器，"
                 "输出裁剪区域在原图上的左上角坐标与宽高，供裁剪、绘制或合成节点使用。"
                 "坐标取批次中第一帧的值；裁剪框带补边（pad）时 X/Y 可能为负数。"
             ),
@@ -101,7 +101,7 @@ class LNStitcherBoundingBox(io.ComfyNode):
                     "stitcher",
                     display_name="拼接器",
                     tooltip=(
-                        "LN-遮罩裁剪或 Inpaint Crop 输出的拼接器，读取裁剪区域并换算为原图坐标。"
+                        "遮罩裁剪 LN或 Inpaint Crop 输出的拼接器，读取裁剪区域并换算为原图坐标。"
                     ),
                 ),
             ],

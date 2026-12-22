@@ -1,4 +1,4 @@
-# LN-Mask Area Condition
+# Mask Area Condition LN
 
 Measures how much of the frame a mask covers (non-zero pixels divided by total pixels)
 and judges that coverage against an area range. Inspired by the `MaskAreaCondition` node

@@ -213,7 +213,7 @@ class MaskBoundingBoxStructureTests(unittest.TestCase):
     def test_schema_is_localized_and_under_mask_category(self):
         source = MODULE_PATH.read_text(encoding="utf-8")
         self.assertIn('node_id="LNMaskBoundingBox"', source)
-        self.assertIn('display_name="LN-遮罩边界框"', source)
+        self.assertIn('display_name="遮罩边界框 LN"', source)
         self.assertIn('category="LN/遮罩"', source)
         for label in ("遮罩", "边距", "模糊半径", "图像"):
             self.assertIn(f'display_name="{label}"', source)

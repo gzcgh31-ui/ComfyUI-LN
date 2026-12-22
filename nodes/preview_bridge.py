@@ -55,11 +55,10 @@ class LNPreviewBridge(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNPreviewBridge",
-            display_name="LN-桥接预览（图像）",
+            display_name="桥接预览（图像） LN",
             category="LN/工具",
             description=(
-                "在输入图像上用遮罩编辑器绘制遮罩，并把图像与遮罩传给下游"
-                "（与 Impact Pack 的 PreviewBridge 用法一致）。右键节点打开遮罩编辑器；"
+                "在输入图像上用遮罩编辑器绘制遮罩，并把图像与遮罩传给下游。右键节点打开遮罩编辑器；"
                 "block 设为 if_empty_mask 时遮罩为空会阻断下游执行。"
             ),
             search_aliases=["桥接预览", "预览桥接", "Preview Bridge", "遮罩编辑"],
@@ -486,11 +485,10 @@ class LNPreviewBridgeLatent(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNPreviewBridgeLatent",
-            display_name="LN-桥接预览（Latent）",
+            display_name="桥接预览（Latent） LN",
             category="LN/工具",
             description=(
-                "在 latent 的预览图上用遮罩编辑器绘制遮罩，并把 latent 与遮罩传给下游"
-                "（与 Impact Pack 的 PreviewBridgeLatent 用法一致）。遮罩会写入 latent 的 "
+                "在 latent 的预览图上用遮罩编辑器绘制遮罩，并把 latent 与遮罩传给下游。遮罩会写入 latent 的 "
                 "noise_mask；block 设为 if_empty_mask 时遮罩为空会阻断下游执行。"
             ),
             search_aliases=["桥接预览", "Latent 预览", "Preview Bridge Latent", "遮罩编辑"],

@@ -248,7 +248,7 @@ class LNRemoveSolidColorBackground(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNRemoveSolidColorBackground",
-            display_name="LN-移除纯色背景",
+            display_name="移除纯色背景 LN",
             category="LN/图像",
             description=(
                 "自动检测画面边缘的主要纯色背景，移除全图中的近似背景色并生成透明图像。"

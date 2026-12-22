@@ -1,4 +1,4 @@
-# LN-Stitcher
+# Stitcher LN
 
 Pastes a repair by mask or whole crop rectangle, with independent edge blending. The original comes from the stitcher, or connect a background image to replace it.
 
@@ -14,7 +14,7 @@ Pastes a repair by mask or whole crop rectangle, with independent edge blending.
 | Input | Default | Behaviour |
 | --- | --- | --- |
 | `inpainted_image` | Required | Processed crop, RGB, RGBA or grayscale. |
-| `stitcher` | Required | Original image, crop rectangle and blend mask; supports LN-Mask Crop and per-frame Inpaint Crop data. |
+| `stitcher` | Required | Original image, crop rectangle and blend mask; supports Mask Crop LN and per-frame Inpaint Crop data. |
 | `background_image` | Disconnected | Replaces the base, resized to original dimensions. |
 | `mask` | Disconnected | Must describe the complete crop image. Any mask is resized to the crop dimensions, so a full-image mask in original coordinates would be silently misread — always pass a crop-space mask. |
 | `expand_pixels` | 0 | Grows the mask in original-image pixels, limited to the crop. |

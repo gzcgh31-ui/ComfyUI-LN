@@ -1,7 +1,7 @@
-"""LN-OCR检测：用 RapidOCR（PP-OCR 模型，ONNX CPU 推理）识别图中文字。
+"""OCR检测 LN：用 RapidOCR（PP-OCR 模型，ONNX CPU 推理）识别图中文字。
 
 主输出 OCR文本 为 <ref>文字</ref><box><x1><y1><x2><y2></box> 格式
-（0-1000 相对坐标），可直接连 LN-文字重绘；另出文字遮罩、标注图
+（0-1000 相对坐标），可直接连 文字重绘 LN；另出文字遮罩、标注图
 （画框+序号）和纯文本。模型随 rapidocr 包自带（PP-OCRv6 small），
 首次使用无需下载；引擎进程内单例缓存。
 """
@@ -25,7 +25,7 @@ def _get_engine():
         from rapidocr import RapidOCR
     except ImportError as error:
         raise RuntimeError(
-            "LN-OCR检测 需要 rapidocr 和 onnxruntime 两个包，当前环境没有装。"
+            "OCR检测 LN 需要 rapidocr 和 onnxruntime 两个包，当前环境没有装。"
             "请用本 ComfyUI 实例的 .venv Python 安装："
             ".venv\\Scripts\\python.exe -m pip install rapidocr onnxruntime"
             "（或重新跑 LN 安装脚本，它会按 requirements 自动安装），装完重启 ComfyUI。"
@@ -101,7 +101,7 @@ def sort_reading_order(detections):
 
 
 def format_ocr_text(detections, width: int, height: int) -> str:
-    """格式化为 LN-文字重绘可直接吃的 <ref>/<box> 文本（0-1000 相对坐标）。"""
+    """格式化为 文字重绘 LN可直接吃的 <ref>/<box> 文本（0-1000 相对坐标）。"""
     lines = []
     for box, text, _score in detections:
         x1, y1 = box.min(axis=0)
@@ -196,12 +196,12 @@ class LNOcrDetect(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNOcrDetect",
-            display_name="LN-OCR检测",
+            display_name="OCR检测 LN",
             category="LN/文本",
             description=(
                 "识别图中的文字（中文、英文、标点）并给出位置：OCR文本输出为 "
                 "<ref>文字</ref><box>坐标</box> 格式（0-1000 相对坐标），可直接连 "
-                "LN-文字重绘；另出文字遮罩、标注图（画框+序号，节点内预览）和纯文本。"
+                "文字重绘 LN；另出文字遮罩、标注图（画框+序号，节点内预览）和纯文本。"
                 "引擎为 RapidOCR（PP-OCR 模型，CPU 推理，模型随包自带无需下载）。"
             ),
             search_aliases=["OCR", "文字识别", "文字检测", "RapidOCR", "识别文字"],

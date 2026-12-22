@@ -61,7 +61,7 @@ class SliderNodeTests(unittest.TestCase):
         _tests.skip_if_stubbed(self)
         schema = LNSlider.define_schema()
         self.assertEqual(schema.node_id, "LNSlider")
-        self.assertEqual(schema.display_name, "LN-滑条")
+        self.assertEqual(schema.display_name, "滑条 LN")
         self.assertEqual(schema.category, "LN/工具")
         self.assertEqual([item.id for item in schema.inputs], ["min_value", "max_value", "value"])
         self.assertEqual([item.id for item in schema.outputs], ["float_value"])

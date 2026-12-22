@@ -82,7 +82,7 @@ class ProjectStructureTests(unittest.TestCase):
             )
         )
         self.assertIn('node_id="LNRemoveSolidColorBackground"', source)
-        self.assertIn('display_name="LN-移除纯色背景"', source)
+        self.assertIn('display_name="移除纯色背景 LN"', source)
         self.assertIn('category="LN/图像"', source)
         for label in ("图像", "颜色阈值", "边缘采样密度", "移除扩展", "模糊半径"):
             self.assertIn(f'display_name="{label}"', source)
@@ -100,7 +100,7 @@ class ProjectStructureTests(unittest.TestCase):
             )
         )
         self.assertIn('node_id="LNImageCompare"', source)
-        self.assertIn('display_name="LN-图像对比"', source)
+        self.assertIn('display_name="图像对比 LN"', source)
         self.assertIn('category="LN/图像"', source)
         self.assertIn('display_name="图像 A"', source)
         self.assertIn('display_name="图像 B"', source)
@@ -118,7 +118,7 @@ class ProjectStructureTests(unittest.TestCase):
             )
         )
         self.assertIn('node_id="LNImageTitle"', source)
-        self.assertIn('display_name="LN-图片标题"', source)
+        self.assertIn('display_name="图片标题 LN"', source)
         self.assertIn('category="LN/文本"', source)
         for label in (
             "图片",
@@ -289,7 +289,7 @@ class ProjectStructureTests(unittest.TestCase):
             )
         )
         self.assertIn('node_id="LNRandomSeed"', backend)
-        self.assertIn('display_name="LN-随机种"', backend)
+        self.assertIn('display_name="随机种 LN"', backend)
         self.assertIn('category="LN/工具"', backend)
         self.assertIn("MAX_SEED = 1125899906842624", backend)
         self.assertIn("SPECIAL_SEEDS = frozenset((-1, -2, -3))", backend)

@@ -1,4 +1,4 @@
-# LN-Slider
+# Slider LN
 
 Float slider node: drag the slider to output a float value in 0.05 steps with two decimals. The minimum/maximum inputs set the slider range and are swapped automatically when reversed.
 

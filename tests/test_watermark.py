@@ -151,7 +151,7 @@ class SchemaTests(unittest.TestCase):
         _tests.skip_if_stubbed(self)
         schema = LNWatermark.define_schema()
         self.assertEqual(schema.node_id, "LNWatermark")
-        self.assertEqual(schema.display_name, "LN-图像水印")
+        self.assertEqual(schema.display_name, "图像水印 LN")
         self.assertEqual(schema.category, "LN/图像")
         input_ids = [item.id for item in schema.inputs]
         self.assertEqual(input_ids[0], "image")

@@ -1,4 +1,4 @@
-# LN-GPT Image 2
+# GPT Image 2 LN
 
 Generates or edits GPT Image pictures through an OpenAI-compatible custom image service. Requests may consume credits.
 

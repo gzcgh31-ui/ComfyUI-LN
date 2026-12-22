@@ -1,6 +1,6 @@
-# LN-Random Seed
+# Random Seed LN
 
-Recreates the rgthree Seed node: randomize every queue, fixed random, or previous queued value plus/minus one.
+Random seed: randomize every queue, fixed random, or previous queued value plus/minus one.
 
 ## Inputs
 

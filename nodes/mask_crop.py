@@ -423,11 +423,11 @@ class LNMaskCrop(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNMaskCrop",
-            display_name="LN-遮罩裁剪",
+            display_name="遮罩裁剪 LN",
             category="LN/遮罩",
             description=(
                 "按遮罩把画面裁成一块便于重绘的局部，并把还原所需的位置、遮罩和目标尺寸"
-                "打包成拼接器，交给「LN-拼接器」贴回原图。"
+                "打包成拼接器，交给「拼接器 LN」贴回原图。"
             ),
             search_aliases=[
                 "遮罩裁剪",
@@ -486,7 +486,7 @@ class LNMaskCrop(io.ComfyNode):
                     display_mode=io.NumberDisplay.number,
                     tooltip=(
                         "只模糊送去重绘的裁剪遮罩，不改变贴回遮罩。"
-                        "拼接边缘过渡请在「LN-拼接器」中单独调整；0 表示不模糊。"
+                        "拼接边缘过渡请在「拼接器 LN」中单独调整；0 表示不模糊。"
                     ),
                 ),
                 io.Boolean.Input(
@@ -570,7 +570,7 @@ class LNMaskCrop(io.ComfyNode):
                 StitcherType.Output(
                     "stitcher",
                     display_name="拼接器",
-                    tooltip="还原所需的全部信息，必须连接到「LN-拼接器」。",
+                    tooltip="还原所需的全部信息，必须连接到「拼接器 LN」。",
                 ),
                 io.Image.Output(
                     "cropped_image",

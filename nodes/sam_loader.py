@@ -1,4 +1,4 @@
-"""LN-SAM加载器: SAM model loader (Impact Pack SAMLoader behavior)."""
+"""SAM加载器 LN: SAM model loader (Impact Pack SAMLoader behavior)."""
 
 from __future__ import annotations
 
@@ -30,13 +30,13 @@ class LNSamLoader(io.ComfyNode):
     def define_schema(cls):
         return io.Schema(
             node_id="LNSamLoader",
-            display_name="LN-SAM加载器",
+            display_name="SAM加载器 LN",
             category="LN/检测分割",
             description=(
-                "加载 SAM（Segment Anything）模型（与 Impact Pack 的 SAMLoader 相同用法）："
+                "加载 SAM（Segment Anything）模型："
                 "模型放在 ComfyUI/models/sams。支持 SAM1（vit_b/vit_l/vit_h 按文件名识别）、MobileSAM、"
                 "SAM2/SAM2.1（需要 sam2 库）和 SAM3（文件名以 sam3 开头，需要新版 ComfyUI）。"
-                "输出与 Impact Pack 的 SAM_MODEL 类型一致，可接 Impact 的 SAMDetector 等节点。"
+                "输出 SAM_MODEL 类型，可接简易Seg检测 LN。"
                 "文件夹为空时首次运行会自动下载 sam_vit_b（约 375MB）。"
             ),
             search_aliases=["SAM加载器", "SAMLoader", "Segment Anything"],

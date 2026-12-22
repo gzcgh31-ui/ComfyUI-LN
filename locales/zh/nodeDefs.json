@@ -1,6 +1,6 @@
 {
   "LNMaskBoundingBox": {
-    "display_name": "LN-遮罩边界框",
+    "display_name": "遮罩边界框 LN",
     "description": "计算遮罩中所有非零像素的外接矩形，并按该区域同时裁剪图像与遮罩，输出左上角坐标和宽高。",
     "inputs": {
       "image": {
@@ -48,7 +48,7 @@
     }
   },
   "LNMaskAreaCondition": {
-    "display_name": "LN-遮罩面积条件",
+    "display_name": "遮罩面积条件 LN",
     "description": "统计遮罩非零像素占画面的百分比，并按「面积下限/面积上限」判断大小：输出是否低于下限、是否落在区间内、是否高于上限，以及原遮罩直通和文本摘要。",
     "inputs": {
       "mask": {
@@ -112,12 +112,12 @@
     }
   },
   "LNStitcherBoundingBox": {
-    "display_name": "LN-拼接器到边界框",
-    "description": "读取 LN-遮罩裁剪或 Inpaint Crop 的拼接器，输出裁剪区域在原图上的左上角坐标与宽高，供裁剪、绘制或合成节点使用。坐标取批次中第一帧的值；裁剪框带补边（pad）时 X/Y 可能为负数。",
+    "display_name": "拼接器到边界框 LN",
+    "description": "读取 遮罩裁剪 LN或 Inpaint Crop 的拼接器，输出裁剪区域在原图上的左上角坐标与宽高，供裁剪、绘制或合成节点使用。坐标取批次中第一帧的值；裁剪框带补边（pad）时 X/Y 可能为负数。",
     "inputs": {
       "stitcher": {
         "name": "拼接器",
-        "tooltip": "LN-遮罩裁剪或 Inpaint Crop 输出的拼接器，读取裁剪区域并换算为原图坐标。"
+        "tooltip": "遮罩裁剪 LN或 Inpaint Crop 输出的拼接器，读取裁剪区域并换算为原图坐标。"
       }
     },
     "outputs": {
@@ -144,8 +144,8 @@
     }
   },
   "LNMaskCrop": {
-    "display_name": "LN-遮罩裁剪",
-    "description": "按遮罩把画面裁成一块便于重绘的局部，并把还原所需的位置、遮罩和目标尺寸打包成拼接器，交给「LN-拼接器」贴回原图。",
+    "display_name": "遮罩裁剪 LN",
+    "description": "按遮罩把画面裁成一块便于重绘的局部，并把还原所需的位置、遮罩和目标尺寸打包成拼接器，交给「拼接器 LN」贴回原图。",
     "inputs": {
       "image": {
         "name": "图像",
@@ -165,7 +165,7 @@
       },
       "feather_pixels": {
         "name": "遮罩模糊像素",
-        "tooltip": "只模糊送去重绘的裁剪遮罩，不改变贴回遮罩。拼接边缘过渡请在「LN-拼接器」中单独调整；0 表示不模糊。"
+        "tooltip": "只模糊送去重绘的裁剪遮罩，不改变贴回遮罩。拼接边缘过渡请在「拼接器 LN」中单独调整；0 表示不模糊。"
       },
       "invert": {
         "name": "遮罩反转",
@@ -199,7 +199,7 @@
     "outputs": {
       "0": {
         "name": "拼接器",
-        "tooltip": "还原所需的全部信息，必须连接到「LN-拼接器」。"
+        "tooltip": "还原所需的全部信息，必须连接到「拼接器 LN」。"
       },
       "1": {
         "name": "裁剪图像",
@@ -212,7 +212,7 @@
     }
   },
   "LNStitcher": {
-    "display_name": "LN-拼接器",
+    "display_name": "拼接器 LN",
     "description": "把重绘结果按遮罩或整个裁剪框贴回原图，可独立调整边缘过渡。原图由拼接器自动带出，也可以连接「背景图像」替换背景。",
     "inputs": {
       "inpainted_image": {
@@ -221,7 +221,7 @@
       },
       "stitcher": {
         "name": "拼接器",
-        "tooltip": "「LN-遮罩裁剪」的拼接器输出，里面带着原图、裁剪框位置和遮罩，所以不用再接原图。拼接方式可选择遮罩或整个裁剪框。"
+        "tooltip": "「遮罩裁剪 LN」的拼接器输出，里面带着原图、裁剪框位置和遮罩，所以不用再接原图。拼接方式可选择遮罩或整个裁剪框。"
       },
       "background_image": {
         "name": "背景图像",
@@ -256,7 +256,7 @@
     }
   },
   "LNGPTImage2": {
-    "display_name": "LN-GPT图像2",
+    "display_name": "GPT图像2 LN",
     "description": "通过兼容 OpenAI 图像接口的自定义服务生成或编辑 GPT Image 图像。请求可能消耗外部服务额度。",
     "inputs": {
       "prompt": {
@@ -327,7 +327,7 @@
     }
   },
   "LNImageCompare": {
-    "display_name": "LN-图像对比",
+    "display_name": "图像对比 LN",
     "description": "在节点内拖动分割线，对比两张图像的相同位置。",
     "inputs": {
       "image_a": {
@@ -342,7 +342,7 @@
     "outputs": {}
   },
   "LNImageConcat": {
-    "display_name": "LN-多图拼接",
+    "display_name": "多图拼接 LN",
     "description": "按横向、纵向或网格方式拼接多张图像。首张图片为尺寸基准：横向拼接把其余图片等比缩放至首图高度后横排，纵向拼接统一为首图宽度后竖排，网格拼接每格为首图尺寸、图片等比缩放居中放入。网格列数填 0 时自动计算（按图片总数平方根向上取整，尽量接近方形）。",
     "inputs": {
       "images": {
@@ -377,7 +377,7 @@
     }
   },
   "LNImageTitle": {
-    "display_name": "LN-图片标题",
+    "display_name": "图片标题 LN",
     "description": "为图片顶部或底部添加外置标题栏，或把标题叠加在图片内部；批次图片可用逐行文本设置独立标题。",
     "inputs": {
       "image": {
@@ -450,7 +450,7 @@
     }
   },
   "LNIsEmpty": {
-    "display_name": "LN-是否为空",
+    "display_name": "是否为空 LN",
     "description": "判断任意类型输入是否为空：未连接或为空输出 true，有内容输出 false。",
     "inputs": {
       "value": {
@@ -465,7 +465,7 @@
     }
   },
   "LNOutpaintBoard": {
-    "display_name": "LN-外补画板",
+    "display_name": "外补画板 LN",
     "description": "在节点里直接拖拽编辑外补区域：四条边可外扩或裁剪，支持比例锁定、最大输出长边与整除数对齐，输出扩展后的图像、遮罩以及是否存在外补。",
     "inputs": {
       "image": {
@@ -529,8 +529,8 @@
     }
   },
   "LNRandomSeed": {
-    "display_name": "LN-随机种",
-    "description": "复现 rgthree 随机种：支持每次随机、固定随机及上次排队值增减。",
+    "display_name": "随机种 LN",
+    "description": "随机种：支持每次随机、固定随机及上次排队值增减。",
     "inputs": {
       "seed": {
         "name": "随机种",
@@ -544,7 +544,7 @@
     }
   },
   "LNRemoveSolidColorBackground": {
-    "display_name": "LN-移除纯色背景",
+    "display_name": "移除纯色背景 LN",
     "description": "自动检测画面边缘的主要纯色背景，移除全图中的近似背景色并生成透明图像。",
     "inputs": {
       "image": {
@@ -583,7 +583,7 @@
     }
   },
   "LNTextAdder": {
-    "display_name": "LN-文字添加",
+    "display_name": "文字添加 LN",
     "description": "把文字渲染到图像上，可调字体、字号、字间距、坐标、最大宽度、对齐方式与描边。\n字体下拉只列出插件 fonts/ 文件夹中的字体文件，把字体放进该文件夹后重启 ComfyUI 即可选择，不读取系统字体；fonts/ 为空时首次使用会自动下载默认字体（思源黑体-常规）。",
     "inputs": {
       "image": {
@@ -651,7 +651,7 @@
     }
   },
   "LNFaceRectify": {
-    "display_name": "LN-人脸自动矫正",
+    "display_name": "人脸自动矫正 LN",
     "description": "自动检测人脸并把整图扶正：用 MediaPipe 478 点网格的多对对称点倾角中位数定角度，并按 0°/90°/180°/270° 搜索人脸朝向（横置、倒置照片也能扶正）。检不出人脸时原图直通。需要 mediapipe 库（pip install mediapipe）。",
     "inputs": {
       "image": {
@@ -687,7 +687,7 @@
     }
   },
   "LNFaceAlign": {
-    "display_name": "LN-面部对齐",
+    "display_name": "面部对齐 LN",
     "description": "把目标图的人脸对齐到参考图人脸（或标准脸模板）的位置、大小与角度：用 MediaPipe 478 点人脸网格的脸轮廓对齐（缩放按轮廓面积、位置按轮廓框中心、角度按多对对称点倾角中位数），模板模式用双眼、鼻尖与嘴角五点拟合。变换经抗锯齿重采样完成，缩小时边缘不锯齿，也不会镜像翻转人脸。连了参考图时输出为参考图尺寸、脸与参考脸重合；不连参考图时按标准脸模板输出正方形对齐图（适合证件照、换脸预处理）。目标图检不出人脸时不做变换、只适配输出尺寸。需要 mediapipe 库（pip install mediapipe）。",
     "inputs": {
       "image": {
@@ -731,7 +731,7 @@
     }
   },
   "LNSlider": {
-    "display_name": "LN-滑条",
+    "display_name": "滑条 LN",
     "description": "浮点滑条节点：拖动滑条输出浮点数值，步进 0.05，保留两位小数。最小值/最大值决定滑条范围，顺序写反时自动互换。",
     "inputs": {
       "min_value": {
@@ -754,8 +754,8 @@
     }
   },
   "LNDetectorLoader": {
-    "display_name": "LN-检测加载器",
-    "description": "加载 YOLO 检测模型（与 Impact Pack 的 UltralyticsDetectorProvider 相同用法）：模型放在 ComfyUI/models/ultralytics/bbox（检测模型）或 models/ultralytics/segm（分割模型）。bbox 模型只输出 bbox 检测器；segm 模型同时输出 bbox 与 segm 两个检测器（共用同一模型）。输出与 Impact Pack 的 BBOX_DETECTOR / SEGM_DETECTOR 类型一致，可接 Impact 的 Detailer 等节点。文件夹为空时首次运行会自动下载默认模型（人脸/手部/人体）。",
+    "display_name": "检测加载器 LN",
+    "description": "加载 YOLO 检测模型：模型放在 ComfyUI/models/ultralytics/bbox（检测模型）或 models/ultralytics/segm（分割模型）。bbox 模型只输出 bbox 检测器；segm 模型同时输出 bbox 与 segm 两个检测器（共用同一模型）。输出 BBOX_DETECTOR / SEGM_DETECTOR 类型，可接简易Seg检测 LN 等节点。文件夹为空时首次运行会自动下载默认模型（人脸/手部/人体）。",
     "inputs": {
       "model_name": {
         "name": "模型",
@@ -772,8 +772,8 @@
     }
   },
   "LNSamLoader": {
-    "display_name": "LN-SAM加载器",
-    "description": "加载 SAM（Segment Anything）模型（与 Impact Pack 的 SAMLoader 相同用法）：模型放在 ComfyUI/models/sams。支持 SAM1（vit_b/vit_l/vit_h 按文件名识别）、MobileSAM、SAM2/SAM2.1（需要 sam2 库）和 SAM3（文件名以 sam3 开头，需要新版 ComfyUI）。输出与 Impact Pack 的 SAM_MODEL 类型一致，可接 Impact 的 SAMDetector 等节点。文件夹为空时首次运行会自动下载 sam_vit_b（约 375MB）。",
+    "display_name": "SAM加载器 LN",
+    "description": "加载 SAM（Segment Anything）模型：模型放在 ComfyUI/models/sams。支持 SAM1（vit_b/vit_l/vit_h 按文件名识别）、MobileSAM、SAM2/SAM2.1（需要 sam2 库）和 SAM3（文件名以 sam3 开头，需要新版 ComfyUI）。输出 SAM_MODEL 类型，可接简易Seg检测 LN。文件夹为空时首次运行会自动下载 sam_vit_b（约 375MB）。",
     "inputs": {
       "model_name": {
         "name": "模型",
@@ -791,16 +791,16 @@
     }
   },
   "LNSimpleSegDetector": {
-    "display_name": "LN-简易Seg检测",
-    "description": "简易 Seg 检测（与 Impact Pack 的 SimpleDetectorForEach 相同流程）：先用 bbox 检测器出框生成 SEGS，再按连接情况细化遮罩——连了 SAM 模型就用 SAM 按框出像素级遮罩；没连 SAM 但连了 segm 检测器就用 segm 遮罩细化；bbox 与 segm 来自同一个 segm 模型时直接用 segm 结果。输出 SEGS（与 Impact Pack 的 SEGS 格式一致，可接 Detailer）、合并遮罩、遮罩批量和遮罩列表（每个目标一张全图遮罩，逐个处理用）。不支持批量图像（与 Impact 相同）。",
+    "display_name": "简易Seg检测 LN",
+    "description": "简易 Seg 检测：先用 bbox 检测器出框生成 SEGS，再按连接情况细化遮罩——连了 SAM 模型就用 SAM 按框出像素级遮罩；没连 SAM 但连了 segm 检测器就用 segm 遮罩细化；bbox 与 segm 来自同一个 segm 模型时直接用 segm 结果。输出 SEGS、合并遮罩、遮罩批量和遮罩列表（每个目标一张全图遮罩，逐个处理用）。不支持批量图像。",
     "inputs": {
       "bbox_detector": {
         "name": "bbox检测器",
-        "tooltip": "由 LN-检测加载器（或 Impact 的 UltralyticsDetectorProvider）输出的 bbox 检测器，负责在图像中找目标框。"
+        "tooltip": "由 检测加载器 LN 输出的 bbox 检测器，负责在图像中找目标框。"
       },
       "image": {
         "name": "图像",
-        "tooltip": "要检测的图像。不支持批量图像，批量输入会报错（与 Impact Pack 相同）。"
+        "tooltip": "要检测的图像。不支持批量图像，批量输入会报错。"
       },
       "bbox_threshold": {
         "name": "框置信度",
@@ -832,7 +832,7 @@
       },
       "sam_mask_hint_threshold": {
         "name": "SAM提示阈值",
-        "tooltip": "SAM 提示相关参数（与 Impact SimpleDetector 相同）：本节点的 SAM 提示方式固定为中心点加框，此值保留与 Impact 一致的接口，当前不影响结果。"
+        "tooltip": "SAM 提示相关参数：本节点的 SAM 提示方式固定为中心点加框，此值当前不影响结果。"
       },
       "post_dilation": {
         "name": "后扩张",
@@ -840,11 +840,11 @@
       },
       "sam_model_opt": {
         "name": "SAM模型（可选）",
-        "tooltip": "可选：由 LN-SAM加载器输出的 SAM 模型。连上后用 SAM 按检测框出像素级遮罩细化结果（优先级高于 segm 检测器）。不连则只用检测器自身的遮罩。"
+        "tooltip": "可选：由 SAM加载器 LN输出的 SAM 模型。连上后用 SAM 按检测框出像素级遮罩细化结果（优先级高于 segm 检测器）。不连则只用检测器自身的遮罩。"
       },
       "segm_detector_opt": {
         "name": "segm检测器（可选）",
-        "tooltip": "可选：由 LN-检测加载器输出的 segm 检测器。没连 SAM 时用它细化遮罩；若它与 bbox 检测器来自同一个 segm 模型，则直接采用 segm 检测结果。连了 SAM 时此输入不生效。"
+        "tooltip": "可选：由 检测加载器 LN输出的 segm 检测器。没连 SAM 时用它细化遮罩；若它与 bbox 检测器来自同一个 segm 模型，则直接采用 segm 检测结果。连了 SAM 时此输入不生效。"
       }
     },
     "outputs": {
@@ -864,7 +864,7 @@
     }
   },
   "LNWatermark": {
-    "display_name": "LN-图像水印",
+    "display_name": "图像水印 LN",
     "description": "给图像添加文字或图片水印：连接「水印图像」时用图片水印，否则用文字水印。文字大小按底图高度的百分比计算；图片水印按水印图自身尺寸的百分比缩放。支持位置、偏移、旋转、文字平铺与不透明度，批量图像逐帧处理。",
     "inputs": {
       "image": {
@@ -934,7 +934,7 @@
     }
   },
   "LNFloatValue": {
-    "display_name": "LN-浮点数",
+    "display_name": "浮点数 LN",
     "description": "浮点数值节点：增减步进 0.01，保留两位小数，范围不限（±10 亿以内）。适合给官方节点步进 0.1 太粗的参数（如 CFG、LoRA 强度）提供更细的数值，把参数转成输入口后连接本节点即可。",
     "inputs": {
       "value": {
@@ -949,7 +949,7 @@
     }
   },
   "LNImageMaskPreview": {
-    "display_name": "LN-图像与遮罩预览",
+    "display_name": "图像与遮罩预览 LN",
     "description": "预览图像与遮罩的合并效果，并始终输出合并图：图像和遮罩都连接时，按遮罩颜色与不透明度把遮罩叠到图像上；只连遮罩时预览遮罩灰度图；只连图像时预览图像。遮罩颜色用取色器点选。批次逐帧合并，遮罩尺寸与图像不一致时自动缩放遮罩适配。",
     "inputs": {
       "image": {
@@ -976,8 +976,8 @@
     }
   },
   "LNMaskGrowBlur": {
-    "display_name": "LN-遮罩模糊生长",
-    "description": "遮罩生长/收缩并可边缘模糊（参考 KJ GrowMaskWithBlur，参数一致，expand 正值生长、负值收缩；incremental_expandrate 让每帧生长量逐帧累加（视频遮罩）；lerp_alpha/decay_factor 做帧间时序平滑；fill_holes 填补孔洞。输出处理后遮罩与反转遮罩。",
+    "display_name": "遮罩模糊生长 LN",
+    "description": "遮罩生长/收缩并可边缘模糊（expand 正值生长、负值收缩；incremental_expandrate 让每帧生长量逐帧累加（视频遮罩）；lerp_alpha/decay_factor 做帧间时序平滑；fill_holes 填补孔洞。输出处理后遮罩与反转遮罩。",
     "inputs": {
       "mask": {
         "name": "遮罩",
@@ -1026,8 +1026,8 @@
     }
   },
   "LNPreviewBridge": {
-    "display_name": "LN-桥接预览（图像）",
-    "description": "在输入图像上用遮罩编辑器绘制遮罩，并把图像与遮罩传给下游（与 Impact Pack 的 PreviewBridge 用法一致）。右键节点打开遮罩编辑器；block 设为 if_empty_mask 时遮罩为空会阻断下游执行。",
+    "display_name": "桥接预览（图像） LN",
+    "description": "在输入图像上用遮罩编辑器绘制遮罩，并把图像与遮罩传给下游。右键节点打开遮罩编辑器；block 设为 if_empty_mask 时遮罩为空会阻断下游执行。",
     "inputs": {
       "images": {
         "name": "图像",
@@ -1060,8 +1060,8 @@
     }
   },
   "LNPreviewBridgeLatent": {
-    "display_name": "LN-桥接预览（Latent）",
-    "description": "在 latent 的预览图上用遮罩编辑器绘制遮罩，并把 latent 与遮罩传给下游（与 Impact Pack 的 PreviewBridgeLatent 用法一致）。遮罩会写入 latent 的 noise_mask；block 设为 if_empty_mask 时遮罩为空会阻断下游执行。",
+    "display_name": "桥接预览（Latent） LN",
+    "description": "在 latent 的预览图上用遮罩编辑器绘制遮罩，并把 latent 与遮罩传给下游。遮罩会写入 latent 的 noise_mask；block 设为 if_empty_mask 时遮罩为空会阻断下游执行。",
     "inputs": {
       "latent": {
         "name": "Latent",
@@ -1098,7 +1098,7 @@
     }
   },
   "LNStringMerge": {
-    "display_name": "LN-合并字符串",
+    "display_name": "合并字符串 LN",
     "description": "把多个字符串按连接顺序合并成一个字符串。输入口动态增加（连一个多一个，最多 50 个）；分隔符输入框填写合并时插入的分隔内容，留空则直接首尾相接；空字符串会被跳过，不会产生多余分隔符。",
     "inputs": {
       "texts": {
@@ -1117,8 +1117,8 @@
     }
   },
   "LNFaceRestore": {
-    "display_name": "LN-人脸角度还原",
-    "description": "与 LN-人脸自动矫正配对：把矫正节点的「矫正角度」输出连到本节点的角度输入，已扶正的图像会反向旋转回原来的倾斜角度（含 90° 级方向修正），适合矫正后处理完再贴回原图角度。角度也可手动填写；为 0 时原图直通。人脸中心模式需要 mediapipe 库（pip install mediapipe）。",
+    "display_name": "人脸角度还原 LN",
+    "description": "与 人脸自动矫正 LN配对：把矫正节点的「矫正角度」输出连到本节点的角度输入，已扶正的图像会反向旋转回原来的倾斜角度（含 90° 级方向修正），适合矫正后处理完再贴回原图角度。角度也可手动填写；为 0 时原图直通。人脸中心模式需要 mediapipe 库（pip install mediapipe）。",
     "inputs": {
       "image": {
         "name": "图像",
@@ -1126,7 +1126,7 @@
       },
       "angle": {
         "name": "矫正角度",
-        "tooltip": "矫正时实际应用的旋转角（度）：直接连 LN-人脸自动矫正的「矫正角度」输出，批次逐帧对应；也可手动填写单值广播到所有帧。为 0 时原图直通。"
+        "tooltip": "矫正时实际应用的旋转角（度）：直接连 人脸自动矫正 LN的「矫正角度」输出，批次逐帧对应；也可手动填写单值广播到所有帧。为 0 时原图直通。"
       },
       "center_mode": {
         "name": "旋转中心",
@@ -1149,7 +1149,7 @@
     }
   },
   "LNTextRedraw": {
-    "display_name": "LN-文字重绘",
+    "display_name": "文字重绘 LN",
     "description": "按 OCR 结果把文字画回干净背景图：粘贴 <ref>文字</ref><box><x1><y1><x2><y2></box> 格式（坐标 0-1000 相对值），字号按框自动适配，背景图任意缩放位置不变；颜色可手动选或连原图按框采样，斜向文字可从原图自动估角度旋转绘制。字体只列插件 fonts/ 文件夹中的字体。想要高清文字先把背景图放大再进本节点。",
     "inputs": {
       "image": {
@@ -1197,8 +1197,8 @@
     }
   },
   "LNDetailTransfer": {
-    "display_name": "LN-细节迁移",
-    "description": "把细节图的纹理细节迁移到目标图上：目标图提供颜色与光影（低频），细节图提供纹理细节，按混合模式合成，效果类似频率分离。输出尺寸与细节图一致，目标图尺寸不同时自动缩放；可连遮罩限定迁移区域。参考 Easy-Use 的 Image Detail Transfer，参数与混合模式一致，节点自带预览。",
+    "display_name": "细节迁移 LN",
+    "description": "把细节图的纹理细节迁移到目标图上：目标图提供颜色与光影（低频），细节图提供纹理细节，按混合模式合成，效果类似频率分离。输出尺寸与细节图一致，目标图尺寸不同时自动缩放；可连遮罩限定迁移区域。节点自带预览。",
     "inputs": {
       "target": {
         "name": "目标图",
@@ -1232,8 +1232,8 @@
     }
   },
   "LNKrea2OstrisEditPatch": {
-    "display_name": "LN-Krea2编辑补丁",
-    "description": "给 Krea 2 模型打补丁，让它能读 conditioning 里的参考图 latent（index_timestep_zero 方式，与 ai-toolkit 编辑训练一致），完全仿照 ostris 的 Krea 2 Ostris Edit Model Patch。参考图由编码节点（如 Text Encode Krea 2 Ostris Edit 或官方 ReferenceLatent）塞进 conditioning，本节点只连模型；没有参考图时与原版模型完全一致，可常驻工作流。新版 ComfyUI 核心已原生支持参考图联合注意力，但没有 kv_cache 隔离几何，kv_cache 训练的 LoRA 必须用本节点并打开 KV缓存。",
+    "display_name": "Krea2编辑补丁 LN",
+    "description": "给 Krea 2 模型打补丁，让它能读 conditioning 里的参考图 latent（index_timestep_zero 方式）。参考图由编码节点（如 ReferenceLatent）塞进 conditioning，本节点只连模型；没有参考图时与原模型完全一致，可常驻工作流。kv_cache 训练的 LoRA 必须打开 KV缓存。",
     "inputs": {
       "model": {
         "name": "模型",
@@ -1241,7 +1241,7 @@
       },
       "kv_cache": {
         "name": "KV缓存",
-        "tooltip": "原版 kv_cache 开关：参考图的注意力 K/V 先单独算一遍（t=0、参考图只和自己算注意力）并缓存，每步直接注入，参考图不进每步序列。仅 ai-toolkit 用 kv_cache 训练的 LoRA 才开；普通编辑 LoRA 必须关，开了出图错误。"
+        "tooltip": "kv_cache 开关：参考图的注意力 K/V 先单独算一遍（t=0、参考图只和自己算注意力）并缓存，每步直接注入，参考图不进每步序列。仅 ai-toolkit 用 kv_cache 训练的 LoRA 才开；普通编辑 LoRA 必须关，开了出图错误。"
       }
     },
     "outputs": {
@@ -1251,8 +1251,8 @@
     }
   },
   "LNOcrDetect": {
-    "display_name": "LN-OCR检测",
-    "description": "识别图中的文字（中文、英文、标点）并给出位置：OCR文本输出为 <ref>文字</ref><box>坐标</box> 格式（0-1000 相对坐标），可直接连 LN-文字重绘；另出文字遮罩、标注图（画框+序号，节点内预览）和纯文本。引擎为 RapidOCR（PP-OCR 模型，CPU 推理，模型随包自带无需下载）。",
+    "display_name": "OCR检测 LN",
+    "description": "识别图中的文字（中文、英文、标点）并给出位置：OCR文本输出为 <ref>文字</ref><box>坐标</box> 格式（0-1000 相对坐标），可直接连 文字重绘 LN；另出文字遮罩、标注图（画框+序号，节点内预览）和纯文本。引擎为 RapidOCR（PP-OCR 模型，CPU 推理，模型随包自带无需下载）。",
     "inputs": {
       "image": {
         "name": "图像",
@@ -1275,6 +1275,21 @@
       },
       "3": {
         "name": "纯文本"
+      }
+    }
+  },
+  "LNPreviewAsTextNode": {
+    "display_name": "文本预览 LN",
+    "description": "把任意类型的输入转成文本显示在节点里，同时输出字符串。右键任意节点选「添加文本预览」可快速接上，调试时看某个输出到底是什么值。",
+    "inputs": {
+      "source": {
+        "name": "输入",
+        "tooltip": "任意类型的输入，运行后在节点里以文本显示其值，并从「文本」输出。"
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "文本"
       }
     }
   }

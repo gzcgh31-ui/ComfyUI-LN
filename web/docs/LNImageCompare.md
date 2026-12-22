@@ -1,4 +1,4 @@
-# LN-Image Compare
+# Image Compare LN
 
 Drag the divider inside the node to compare two images at the same position.
 

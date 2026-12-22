@@ -1,6 +1,6 @@
-# LN-Detail Transfer
+# Detail Transfer LN
 
-Transfers texture detail from a detail image onto a target image: the target provides color and lighting (low frequency), the detail image provides texture, combined by blend mode — a frequency-separation style effect. Output size matches the detail image; the target is resized automatically when sizes differ. An optional mask limits the transfer area. Behavior references Easy-Use's Image Detail Transfer with the same parameters and blend modes; the node shows its own preview.
+Transfers texture detail from a detail image onto a target image: the target provides color and lighting (low frequency), the detail image provides texture, combined by blend mode — a frequency-separation style effect. Output size matches the detail image; the target is resized automatically when sizes differ. An optional mask limits the transfer area. The node shows its own preview.
 
 ## Inputs (top to bottom)
 

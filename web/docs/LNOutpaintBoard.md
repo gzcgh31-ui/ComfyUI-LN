@@ -1,4 +1,4 @@
-# LN-Outpaint Board
+# Outpaint Board LN
 
 Drag inside the node to edit the outpaint region: expand or crop each side, with ratio locking, a maximum output long edge and multiple alignment; outputs the expanded image, mask and whether outpainting exists.
 get the padded image and the matching mask. The board also locks an output aspect ratio,

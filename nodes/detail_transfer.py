@@ -1,4 +1,4 @@
-"""LN-细节迁移: 把细节图的纹理细节迁移到目标图的颜色光影上。
+"""细节迁移 LN: 把细节图的纹理细节迁移到目标图的颜色光影上。
 
 行为参考 ComfyUI-Easy-Use 的 Image Detail Transfer（频率分离式混合），
 混合公式为标准图像合成数学；实现为自写代码，见 THIRD_PARTY_NOTICES.md。
@@ -188,7 +188,7 @@ def detail_transfer(
         target, source, mask, names=("目标图", "细节图", "遮罩")
     )
 
-    # 与 LN-遮罩模糊生长一致：有 GPU 主动上 GPU 算，输出回 CPU。
+    # 与 遮罩模糊生长 LN一致：有 GPU 主动上 GPU 算，输出回 CPU。
     device = torch.device("cuda") if torch.cuda.is_available() else source.device
     target = target.to(device)
     source = source.to(device)
@@ -235,7 +235,7 @@ def detail_transfer(
 def _save_preview(image: torch.Tensor, cls) -> list[dict]:
     """把预览图保存到临时目录，返回前端 /view 可用的文件描述列表。
 
-    写法抄 LN-图像与遮罩预览（已真机验证）：io 模块没有 PreviewImage，
+    写法抄 图像与遮罩预览 LN（已真机验证）：io 模块没有 PreviewImage，
     优先 V3 ImageSaveHelper，旧版 ComfyUI 回退核心 PreviewImage 节点。
     """
     try:
@@ -263,9 +263,9 @@ class LNDetailTransfer(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNDetailTransfer",
-            display_name="LN-细节迁移",
+            display_name="细节迁移 LN",
             category="LN/图像",
-            description="把细节图的纹理细节迁移到目标图上：目标图提供颜色与光影（低频），细节图提供纹理细节，按混合模式合成，效果类似频率分离。输出尺寸与细节图一致，目标图尺寸不同时自动缩放；可连遮罩限定迁移区域。参考 Easy-Use 的 Image Detail Transfer，参数与混合模式一致，节点自带预览。",
+            description="把细节图的纹理细节迁移到目标图上：目标图提供颜色与光影（低频），细节图提供纹理细节，按混合模式合成，效果类似频率分离。输出尺寸与细节图一致，目标图尺寸不同时自动缩放；可连遮罩限定迁移区域。节点自带预览。",
             search_aliases=["细节迁移", "Detail Transfer", "频率分离", "纹理迁移"],
             is_output_node=True,
             inputs=[

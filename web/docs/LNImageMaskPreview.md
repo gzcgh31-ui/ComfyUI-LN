@@ -1,4 +1,4 @@
-# LN-Image & Mask Preview
+# Image & Mask Preview LN
 
 Previews the composite of an image and a mask and always outputs the composite image: with both connected, the mask is overlaid in the chosen color and opacity; mask only previews the mask as grayscale; image only previews the image. The mask color is picked with a color picker. Batches are composited frame by frame, and a mask whose size differs from the image is resized to fit.
 
@@ -20,5 +20,5 @@ Previews the composite of an image and a mask and always outputs the composite i
 ## Notes
 
 - At least one of image/mask must be connected, otherwise the node errors.
-- Batch counts must match, or one side must be a single frame (broadcast to the other batch). This differs from the KJ original, which errors on size mismatch; LN resizes the mask instead.
+- Batch counts must match, or one side must be a single frame (broadcast to the other batch). Size mismatch resizes the mask to fit.
 - RGBA images keep their alpha channel; only RGB is blended.

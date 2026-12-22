@@ -1,4 +1,4 @@
-"""LN-文字添加：在图像上渲染文字（字体 / 字号 / 字间距 / 坐标 / 最大宽度 / 对齐 / 描边）。
+"""文字添加 LN：在图像上渲染文字（字体 / 字号 / 字间距 / 坐标 / 最大宽度 / 对齐 / 描边）。
 
 字体下拉框只扫描本节点包的 ``fonts/`` 目录：文件夹里有什么字体就列什么字体，
 不读取系统字体。把字体文件放进 ``fonts/`` 后重启 ComfyUI 即可在下拉框中选择。
@@ -752,7 +752,7 @@ class LNTextAdder(io.ComfyNode):
         fonts = _font_names()
         return io.Schema(
             node_id="LNTextAdder",
-            display_name="LN-文字添加",
+            display_name="文字添加 LN",
             category="LN/文本",
             description=(
                 "把文字渲染到图像上，可调字体、字号、字间距、坐标、最大宽度、对齐方式与描边。\n"

@@ -55,7 +55,7 @@ def _first_item(value: Any) -> Any:
     """拼接器里的坐标按图批次存成列表，这里取第一项。"""
     if isinstance(value, Sequence) and not isinstance(value, (str, bytes)):
         if len(value) == 0:
-            raise ValueError("拼接器的坐标列表为空，请检查「LN-遮罩裁剪」是否正常执行")
+            raise ValueError("拼接器的坐标列表为空，请检查「遮罩裁剪 LN」是否正常执行")
         return value[0]
     return value
 
@@ -64,7 +64,7 @@ def read_stitcher_region(stitcher: Any) -> tuple[int, int, int, int]:
     """从拼接器读出裁剪区域在**原图**上的位置。"""
     if not isinstance(stitcher, Mapping):
         raise TypeError(
-            "拼接器必须是「LN-遮罩裁剪」或 Inpaint Crop 输出的字典，"
+            "拼接器必须是「遮罩裁剪 LN」或 Inpaint Crop 输出的字典，"
             f"当前收到 {type(stitcher).__name__}"
         )
 
@@ -522,7 +522,7 @@ class LNStitcher(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNStitcher",
-            display_name="LN-拼接器",
+            display_name="拼接器 LN",
             category="LN/遮罩",
             description=(
                 "把重绘结果按遮罩或整个裁剪框贴回原图，可独立调整边缘过渡。"
@@ -547,7 +547,7 @@ class LNStitcher(io.ComfyNode):
                     "stitcher",
                     display_name="拼接器",
                     tooltip=(
-                        "「LN-遮罩裁剪」的拼接器输出，里面带着原图、裁剪框位置和遮罩，"
+                        "「遮罩裁剪 LN」的拼接器输出，里面带着原图、裁剪框位置和遮罩，"
                         "所以不用再接原图。拼接方式可选择遮罩或整个裁剪框。"
                     ),
                 ),

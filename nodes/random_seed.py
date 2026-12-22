@@ -66,7 +66,7 @@ def _save_server_seed_to_metadata(
     unique_id: Any,
 ) -> None:
     if unique_id is None:
-        logging.warning("LN-随机种无法写回元数据：没有收到节点 ID。")
+        logging.warning("随机种 LN无法写回元数据：没有收到节点 ID。")
         return
 
     full_id = str(unique_id)
@@ -84,20 +84,20 @@ def _save_server_seed_to_metadata(
                 ]
             else:
                 print(
-                    f"[LN-随机种] 警告：工作流节点 {full_id} 的当前种子值不是"
+                    f"[随机种 LN] 警告：工作流节点 {full_id} 的当前种子值不是"
                     f"特殊值 {original_seed}，未写回随机种 {actual_seed}。"
                 )
         else:
-            logging.warning("LN-随机种无法写回工作流元数据：未找到节点 %s。", full_id)
+            logging.warning("随机种 LN无法写回工作流元数据：未找到节点 %s。", full_id)
     else:
-        logging.warning("LN-随机种无法写回工作流元数据：没有收到工作流。")
+        logging.warning("随机种 LN无法写回工作流元数据：没有收到工作流。")
 
     prompt_node = prompt.get(full_id) if isinstance(prompt, dict) else None
     prompt_inputs = prompt_node.get("inputs") if isinstance(prompt_node, dict) else None
     if isinstance(prompt_inputs, dict) and "seed" in prompt_inputs:
         prompt_inputs["seed"] = actual_seed
     else:
-        logging.warning("LN-随机种无法写回 API 提示词元数据：未找到节点 %s。", full_id)
+        logging.warning("随机种 LN无法写回 API 提示词元数据：未找到节点 %s。", full_id)
 
 
 def resolve_server_seed(
@@ -128,7 +128,7 @@ def resolve_server_seed(
         seed = new_random_seed()
     _last_server_seed = seed
     logging.warning(
-        "LN-随机种在服务端收到特殊值 %s；已生成随机种 %s。",
+        "随机种 LN在服务端收到特殊值 %s；已生成随机种 %s。",
         original_seed,
         seed,
     )
@@ -147,9 +147,9 @@ class LNRandomSeed(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNRandomSeed",
-            display_name="LN-随机种",
+            display_name="随机种 LN",
             category="LN/工具",
-            description="复现 rgthree 随机种：支持每次随机、固定随机及上次排队值增减。",
+            description="随机种：支持每次随机、固定随机及上次排队值增减。",
             search_aliases=["随机种", "随机种子", "Seed", "Random Seed", "rgthree Seed"],
             inputs=[
                 io.Int.Input(

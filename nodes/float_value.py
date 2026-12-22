@@ -25,7 +25,7 @@ class LNFloatValue(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNFloatValue",
-            display_name="LN-浮点数",
+            display_name="浮点数 LN",
             category="LN/工具",
             description=(
                 "浮点数值节点：增减步进 0.01，保留两位小数，范围不限（±10 亿以内）。"

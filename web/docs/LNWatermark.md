@@ -1,4 +1,4 @@
-# LN-Watermark
+# Watermark LN
 
 Add a text or image watermark: connect Watermark Image for an image watermark, otherwise a text watermark is used. Text size is a percentage of the base height; image watermarks scale by their own size. Supports position, offsets, rotation, text tiling and opacity; batches are processed frame by frame.
 

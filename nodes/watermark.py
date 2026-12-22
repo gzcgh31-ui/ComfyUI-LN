@@ -116,7 +116,7 @@ class LNWatermark(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNWatermark",
-            display_name="LN-图像水印",
+            display_name="图像水印 LN",
             category="LN/图像",
             description=(
                 "给图像添加文字或图片水印：连接「水印图像」时用图片水印，否则用文字水印。"

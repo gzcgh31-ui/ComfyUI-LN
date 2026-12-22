@@ -38,7 +38,7 @@ class LNStringMerge(io.ComfyNode):
         )
         return io.Schema(
             node_id="LNStringMerge",
-            display_name="LN-合并字符串",
+            display_name="合并字符串 LN",
             category="LN/文本",
             description=(
                 "把多个字符串按连接顺序合并成一个字符串。输入口动态增加（连一个多一个，"

@@ -68,7 +68,7 @@ class OcrDetectTests(unittest.TestCase):
             "<ref>你好，世界！</ref><box><100><100><500><300></box>\n"
             "<ref>第二行。</ref><box><100><500><300><700></box>",
         )
-        # 与 LN-文字重绘解析器互通
+        # 与 文字重绘 LN解析器互通
         entries = text_redraw.parse_ocr(ocr_text)
         self.assertEqual(entries[0], ("你好，世界！", 100.0, 100.0, 500.0, 300.0))
         self.assertEqual(plain, "你好，世界！\n第二行。")

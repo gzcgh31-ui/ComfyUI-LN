@@ -1,4 +1,4 @@
-# LN-Mask Bounding Box
+# Mask Bounding Box LN
 
 Computes the bounding box of every non-zero pixel in a mask, crops the image and the mask
 to that region, and reports the top-left offset plus the box size.

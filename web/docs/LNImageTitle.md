@@ -1,4 +1,4 @@
-# LN-Image Title
+# Image Title LN
 
 Adds an outside title bar above or below the image, or overlays a title inside the image; batch images can take per-line titles.
 

@@ -148,7 +148,7 @@ class LNImageCompare(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNImageCompare",
-            display_name="LN-图像对比",
+            display_name="图像对比 LN",
             category="LN/图像",
             description="在节点内拖动分割线，对比两张图像的相同位置。",
             search_aliases=["图像对比", "图片对比", "前后对比", "左右对比", "Image Compare"],

@@ -1,4 +1,4 @@
-"""LN-外补画板：在画布上拖拽编辑外补区域，输出扩展后的图像与遮罩。
+"""外补画板 LN：在画布上拖拽编辑外补区域，输出扩展后的图像与遮罩。
 
 后端只做一件事：把 `pads`（左/右/上/下，正数外扩、负数裁掉原图）变成结果张量。
 前端编辑器负责交互，并把拖拽/比例约束后的精确像素写进 `layout` 输入：
@@ -481,7 +481,7 @@ class LNOutpaintBoard(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNOutpaintBoard",
-            display_name="LN-外补画板",
+            display_name="外补画板 LN",
             category="LN/图像",
             description=(
                 "在节点里直接拖拽编辑外补区域：四条边可外扩或裁剪，支持比例锁定、"

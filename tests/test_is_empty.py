@@ -52,7 +52,7 @@ class IsEmptyTests(unittest.TestCase):
         _tests.skip_if_stubbed(self)
         schema = MODULE.LNIsEmpty.define_schema()
         self.assertEqual(schema.node_id, "LNIsEmpty")
-        self.assertEqual(schema.display_name, "LN-是否为空")
+        self.assertEqual(schema.display_name, "是否为空 LN")
         self.assertEqual(schema.category, "LN/工具")
         self.assertEqual(len(schema.inputs), 1)
         self.assertEqual(len(schema.outputs), 1)

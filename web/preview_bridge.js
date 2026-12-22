@@ -1,7 +1,7 @@
 import { api } from "../../scripts/api.js";
 import { app } from "../../scripts/app.js";
 
-// LN-桥接预览前端：遮罩编辑器集成（行为参考 Impact Pack PreviewBridge，LN 自行实现）。
+// 桥接预览 LN前端：遮罩编辑器集成（行为参考 Impact Pack PreviewBridge，LN 自行实现）。
 const BRIDGE_NODE_IDS = new Set(["LNPreviewBridge", "LNPreviewBridgeLatent"]);
 
 let connectionVersion = 0;
@@ -33,7 +33,7 @@ function showsImage(node) {
 function explainNoImage() {
     app.extensionManager.toast.add({
         severity: "warn",
-        summary: "LN-桥接预览",
+        summary: "桥接预览 LN",
         detail: "这个桥接预览还没有图片可打开。节点执行后才会生成预览图；如果运行后仍为空，说明执行没有到达这个节点，请检查输入连接、旁路或开关路由。",
         life: 10000,
     });
@@ -141,10 +141,10 @@ function setupPreviewBridge(node) {
             current.promise = (async () => {
                 if (typeof value === "string" && value.startsWith("$")) return value;
                 const item = parseFileItem("input", value);
-                if (!item?.filename) throw new Error("LN-桥接预览：没有可登记的图片");
+                if (!item?.filename) throw new Error("桥接预览 LN：没有可登记的图片");
                 const params = new URLSearchParams({ node_id: String(node.id), ...item });
                 const response = await api.fetchApi(`/ln/set/pb_id_image?${params}`, { cache: "no-store" });
-                if (!response.ok) throw new Error(`LN-桥接预览：图片登记失败 (${response.status})`);
+                if (!response.ok) throw new Error(`桥接预览 LN：图片登记失败 (${response.status})`);
                 return await response.text();
             })()
                 .then((id) => {
@@ -165,7 +165,7 @@ function setupPreviewBridge(node) {
         if (message?.alpha_in_mask?.[0]) {
             app.extensionManager.toast.add({
                 severity: "warn",
-                summary: "LN-桥接预览",
+                summary: "桥接预览 LN",
                 detail: "alpha_as_mask 已关闭。遮罩编辑器里保存的遮罩按原样保留，包括覆盖图像透明区的部分。如需重来，请在遮罩编辑器里清除。",
                 life: 10000,
             });

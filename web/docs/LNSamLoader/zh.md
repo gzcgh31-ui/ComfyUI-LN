@@ -1,6 +1,6 @@
-# LN-SAM加载器
+# SAM加载器 LN
 
-加载 SAM（Segment Anything）模型（与 Impact Pack 的 SAMLoader 相同用法）：模型放在 ComfyUI/models/sams。支持 SAM1（vit_b/vit_l/vit_h 按文件名识别）、MobileSAM、SAM2/SAM2.1（需要 sam2 库）和 SAM3（文件名以 sam3 开头，需要新版 ComfyUI）。输出与 Impact Pack 的 SAM_MODEL 类型一致，可接 Impact 的 SAMDetector 等节点。文件夹为空时首次运行会自动下载 sam_vit_b（约 375MB）。
+加载 SAM（Segment Anything）模型：模型放在 ComfyUI/models/sams。支持 SAM1（vit_b/vit_l/vit_h 按文件名识别）、MobileSAM、SAM2/SAM2.1（需要 sam2 库）和 SAM3（文件名以 sam3 开头，需要新版 ComfyUI）。输出 SAM_MODEL 类型，可接简易Seg检测 LN。文件夹为空时首次运行会自动下载 sam_vit_b（约 375MB）。
 
 ## 输入（从上到下）
 
@@ -13,7 +13,7 @@
 
 | 输出 | 类型 | 说明 |
 | --- | --- | --- |
-| `SAM模型` | SAM_MODEL | SAM 模型，接 LN-简易Seg检测的 SAM 输入或 Impact 的 SAMDetector 等节点。 |
+| `SAM模型` | SAM_MODEL | SAM 模型，接 简易Seg检测 LN的 SAM 输入。 |
 
 ## 说明
 

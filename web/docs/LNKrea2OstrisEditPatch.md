@@ -1,6 +1,6 @@
-# LN-Krea2 Edit Patch
+# Krea2 Edit Patch LN
 
-Patches a Krea 2 model so it consumes the reference latents carried in the conditioning (index_timestep_zero method, matching ai-toolkit edit training), faithfully replicating ostris's Krea 2 Ostris Edit Model Patch. Reference images are attached to the conditioning by an encode node (e.g. Text Encode Krea 2 Ostris Edit or the official ReferenceLatent); this node only takes the model wire. With no reference latents the patched model behaves exactly like stock, so it is safe to leave in the graph. Recent ComfyUI core supports reference latents natively (joint attention) but has no kv_cache isolated geometry; LoRAs trained with kv_cache must use this node with KV Cache on.
+Patches a Krea 2 model so it consumes the reference latents carried in the conditioning (index_timestep_zero method). Reference images are attached to the conditioning by an encode node (e.g. ReferenceLatent); this node only takes the model wire. With no reference latents the patched model behaves exactly like stock, so it is safe to leave in the graph. LoRAs trained with kv_cache must use this node with KV Cache on.
 
 ## Inputs (top to bottom)
 

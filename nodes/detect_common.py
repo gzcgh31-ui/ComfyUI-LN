@@ -791,7 +791,7 @@ def sam_wrapper_of(sam):
         return wrapper
     if callable(getattr(sam, "predict", None)) and callable(getattr(sam, "prepare_device", None)):
         return sam
-    raise ValueError("连接的 SAM 模型无效：请使用 LN-SAM加载器（或 Impact Pack 的 SAMLoader）输出的 SAM 模型")
+    raise ValueError("连接的 SAM 模型无效：请使用 SAM加载器 LN 输出的 SAM 模型")
 
 
 def gen_hints_from_mask_area(x, y, mask, threshold, use_negative):

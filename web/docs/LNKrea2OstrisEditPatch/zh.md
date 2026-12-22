@@ -1,6 +1,6 @@
-# LN-Krea2编辑补丁
+# Krea2编辑补丁 LN
 
-给 Krea 2 模型打补丁，让它能读 conditioning 里的参考图 latent（index_timestep_zero 方式，与 ai-toolkit 编辑训练一致），完全仿照 ostris 的 Krea 2 Ostris Edit Model Patch。参考图由编码节点（如 Text Encode Krea 2 Ostris Edit 或官方 ReferenceLatent）塞进 conditioning，本节点只连模型；没有参考图时与原版模型完全一致，可常驻工作流。新版 ComfyUI 核心已原生支持参考图联合注意力，但没有 kv_cache 隔离几何，kv_cache 训练的 LoRA 必须用本节点并打开 KV缓存。
+给 Krea 2 模型打补丁，让它能读 conditioning 里的参考图 latent（index_timestep_zero 方式）。参考图由编码节点（如 ReferenceLatent）塞进 conditioning，本节点只连模型；没有参考图时与原模型完全一致，可常驻工作流。kv_cache 训练的 LoRA 必须打开 KV缓存。
 
 ## 输入（从上到下）
 

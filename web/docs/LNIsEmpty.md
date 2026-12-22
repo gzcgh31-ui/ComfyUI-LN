@@ -1,4 +1,4 @@
-# LN-Is Empty
+# Is Empty LN
 
 Checks whether any input is empty: outputs true when unconnected or empty, false when it has content.
 

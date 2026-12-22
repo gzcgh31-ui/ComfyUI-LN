@@ -312,7 +312,7 @@ class LNGPTImage2(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNGPTImage2",
-            display_name="LN-GPT图像2",
+            display_name="GPT图像2 LN",
             category="LN/API",
             description=(
                 "通过兼容 OpenAI 图像接口的自定义服务生成或编辑 GPT Image 图像。"

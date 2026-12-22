@@ -410,7 +410,7 @@ class SchemaTests(unittest.TestCase):
         _tests.skip_if_stubbed(self)
         schema = MODULE.LNTextAdder.define_schema()
         self.assertEqual(schema.node_id, "LNTextAdder")
-        self.assertEqual(schema.display_name, "LN-TextAdder")
+        self.assertEqual(schema.display_name, "文字添加 LN")
         self.assertEqual(schema.category, "LN/文本")
         ids = [item.id for item in schema.inputs]
         for expected in (

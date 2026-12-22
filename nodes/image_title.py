@@ -89,7 +89,7 @@ def _warn_font_fallback(message: str) -> None:
     global _FONT_WARNED
     if not _FONT_WARNED:
         _FONT_WARNED = True
-        print(f"[LN-图片标题] 警告：{message}")
+        print(f"[图片标题 LN] 警告：{message}")
 
 
 def _resolve_color(value: str, label: str) -> tuple[int, int, int]:
@@ -570,7 +570,7 @@ class LNImageTitle(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNImageTitle",
-            display_name="LN-图片标题",
+            display_name="图片标题 LN",
             category="LN/文本",
             description=(
                 "为图片顶部或底部添加外置标题栏，或把标题叠加在图片内部；"

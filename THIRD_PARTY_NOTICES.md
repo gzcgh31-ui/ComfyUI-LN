@@ -131,3 +131,17 @@ menu hover popup behavior of ComfyUI-LoRA-Preview, adapted to LN routes and
 generic dropdown detection. ComfyUI-LoRA-Preview is MIT licensed.
 
 Source: https://github.com/shhostweb-beep/ComfyUI-LoRA-Preview
+
+## ComfyUI-KJNodes (GPL-3.0)
+
+The LN-设置点 / LN-获取点 frontend implementation (`web/set_get.js`) is
+adapted from ComfyUI-KJNodes' SetNode/GetNode and context-menu code
+(`web/js/setgetnodes.js`, `web/js/contextmenu.js`, `connectById` from
+`web/js/utility.js`), with only node type names, titles, menu wording and
+settings namespace changed to LN. ComfyUI-KJNodes is licensed under the
+GNU General Public License v3.0; `web/set_get.js` is therefore distributed
+under GPL-3.0. KJNodes' Set/Get in turn was originally based on diffus3's
+SetGet (https://github.com/diffus3/ComfyUI-extensions).
+
+Source: https://github.com/kijai/ComfyUI-KJNodes
+License: https://github.com/kijai/ComfyUI-KJNodes/blob/main/LICENSE (GPL-3.0)

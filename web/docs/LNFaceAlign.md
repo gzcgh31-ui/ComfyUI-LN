@@ -1,4 +1,4 @@
-# LN-Face Align
+# Face Align LN
 
 Aligns the face in the target image to the face in a reference image (or a standard face template): position, size and angle. Uses the MediaPipe 478-point face mesh contour when available (scale from contour area, position from the contour bounding-box center, angle from the median tilt of symmetric point pairs); template mode fits eyes, nose tip and mouth corners. Resampling is anti-aliased, so downscaled edges stay smooth, and the face is never mirrored. With a reference image the output matches its size and the face overlaps the reference face; without one it outputs a square template-aligned image (ID photos, face-swap preprocessing). Frames without a detected face are only fitted to the output size. Requires the mediapipe package (pip install mediapipe).
 

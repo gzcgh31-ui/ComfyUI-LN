@@ -1,6 +1,6 @@
-# LN-Preview Bridge (Latent)
+# Preview Bridge (Latent) LN
 
-Edit a mask over a latent preview with the mask editor and pass latent + mask downstream (same usage as Impact Pack's PreviewBridgeLatent). The mask is written into the latent's noise_mask; with block set to if_empty_mask, an empty mask blocks downstream execution.
+Edit a mask over a latent preview with the mask editor and pass latent + mask downstream. The mask is written into the latent's noise_mask; with block set to if_empty_mask, an empty mask blocks downstream execution.
 
 ## Inputs (top to bottom)
 
@@ -22,4 +22,4 @@ Edit a mask over a latent preview with the mask editor and pass latent + mask do
 
 ## Notes
 
-- Behavior matches Impact Pack PreviewBridgeLatent; server routes use the /ln/ prefix and no Impact Pack dependency is required.
+- Server routes use the /ln/ prefix.

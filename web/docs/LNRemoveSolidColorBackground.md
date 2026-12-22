@@ -1,4 +1,4 @@
-# LN-Remove Solid Background
+# Remove Solid Background LN
 
 Estimates the dominant solid background color from the image borders and removes matching colors across the whole image.
 

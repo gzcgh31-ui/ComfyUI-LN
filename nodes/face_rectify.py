@@ -162,7 +162,7 @@ class LNFaceRectify(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNFaceRectify",
-            display_name="LN-人脸自动矫正",
+            display_name="人脸自动矫正 LN",
             category="LN/图像",
             description=(
                 "自动检测人脸并把整图扶正：用 MediaPipe 478 点网格的多对对称点倾角中位数定角度，"

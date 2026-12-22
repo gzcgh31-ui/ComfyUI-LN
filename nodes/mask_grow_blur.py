@@ -189,10 +189,10 @@ class LNMaskGrowBlur(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNMaskGrowBlur",
-            display_name="LN-遮罩模糊生长",
+            display_name="遮罩模糊生长 LN",
             category="LN/遮罩",
             description=(
-                "遮罩生长/收缩并可边缘模糊（参考 KJ GrowMaskWithBlur，参数一致，"
+                "遮罩生长/收缩并可边缘模糊（"
                 "expand 正值生长、负值收缩；"
                 "incremental_expandrate 让每帧生长量逐帧累加（视频遮罩）；"
                 "lerp_alpha/decay_factor 做帧间时序平滑；fill_holes 填补孔洞。"

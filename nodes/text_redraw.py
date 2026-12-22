@@ -1,8 +1,8 @@
-"""LN-文字重绘：按 OCR 的 <ref>文字</ref><box>坐标</box> 把文字画回干净背景图。
+"""文字重绘 LN：按 OCR 的 <ref>文字</ref><box>坐标</box> 把文字画回干净背景图。
 
 坐标为 0-1000 相对值，背景图任意缩放文字都落在原处；字号按框高/框宽
 自动适配，颜色可手动选或从原图按框采样，斜向文字可从原图自动估角度。
-字体只列插件 fonts/ 文件夹（与 LN-文字添加一致，复用其字体逻辑）。
+字体只列插件 fonts/ 文件夹（与 文字添加 LN一致，复用其字体逻辑）。
 """
 
 from __future__ import annotations
@@ -248,7 +248,7 @@ class LNTextRedraw(io.ComfyNode):
         fonts = _font_names()
         return io.Schema(
             node_id="LNTextRedraw",
-            display_name="LN-文字重绘",
+            display_name="文字重绘 LN",
             category="LN/文本",
             description=(
                 "按 OCR 结果把文字画回干净背景图：粘贴 <ref>文字</ref><box><x1><y1><x2><y2></box> 格式"

@@ -7,7 +7,7 @@ from comfy_api.latest import io
 from .face_common import detect_landmarks
 from .face_rectify import _pad_to_size, _warp_rotate
 
-# 与 LN-人脸自动矫正的选项保持一致（测试里断言与 face_rectify 的常量相等）。
+# 与 人脸自动矫正 LN的选项保持一致（测试里断言与 face_rectify 的常量相等）。
 CENTER_CHOICES = ("人脸中心", "图像中心")
 EDGE_CHOICES = ("内接裁剪", "边缘复制", "扩展画布")
 SELECT_CHOICES = ("最大人脸", "最靠中心")
@@ -114,10 +114,10 @@ class LNFaceRestore(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNFaceRestore",
-            display_name="LN-人脸角度还原",
+            display_name="人脸角度还原 LN",
             category="LN/图像",
             description=(
-                "与 LN-人脸自动矫正配对：把矫正节点的「矫正角度」输出连到本节点的角度输入，"
+                "与 人脸自动矫正 LN配对：把矫正节点的「矫正角度」输出连到本节点的角度输入，"
                 "已扶正的图像会反向旋转回原来的倾斜角度（含 90° 级方向修正），"
                 "适合矫正后处理完再贴回原图角度。角度也可手动填写；为 0 时原图直通。"
                 "人脸中心模式需要 mediapipe 库（pip install mediapipe）。"
@@ -147,7 +147,7 @@ class LNFaceRestore(io.ComfyNode):
                     step=0.01,
                     display_mode=io.NumberDisplay.number,
                     tooltip=(
-                        "矫正时实际应用的旋转角（度）：直接连 LN-人脸自动矫正的「矫正角度」输出，"
+                        "矫正时实际应用的旋转角（度）：直接连 人脸自动矫正 LN的「矫正角度」输出，"
                         "批次逐帧对应；也可手动填写单值广播到所有帧。为 0 时原图直通。"
                     ),
                 ),

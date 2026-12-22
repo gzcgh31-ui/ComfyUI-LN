@@ -1,4 +1,4 @@
-"""LN-检测加载器: YOLO detector loader (Impact Subpack behavior)."""
+"""检测加载器 LN: YOLO detector loader (Impact Subpack behavior)."""
 
 from __future__ import annotations
 
@@ -23,13 +23,13 @@ class LNDetectorLoader(io.ComfyNode):
     def define_schema(cls):
         return io.Schema(
             node_id="LNDetectorLoader",
-            display_name="LN-检测加载器",
+            display_name="检测加载器 LN",
             category="LN/检测分割",
             description=(
-                "加载 YOLO 检测模型（与 Impact Pack 的 UltralyticsDetectorProvider 相同用法）："
+                "加载 YOLO 检测模型："
                 "模型放在 ComfyUI/models/ultralytics/bbox（检测模型）或 models/ultralytics/segm（分割模型）。"
                 "bbox 模型只输出 bbox 检测器；segm 模型同时输出 bbox 与 segm 两个检测器（共用同一模型）。"
-                "输出与 Impact Pack 的 BBOX_DETECTOR / SEGM_DETECTOR 类型一致，可接 Impact 的 Detailer 等节点。"
+                "输出 BBOX_DETECTOR / SEGM_DETECTOR 类型，可接简易Seg检测 LN 等节点。"
                 "文件夹为空时首次运行会自动下载默认模型（人脸/手部/人体）。"
             ),
             search_aliases=["检测加载器", "YOLO", "DetectorLoader", "UltralyticsDetectorProvider"],

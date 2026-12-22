@@ -38,7 +38,7 @@ class LNSlider(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNSlider",
-            display_name="LN-滑条",
+            display_name="滑条 LN",
             category="LN/工具",
             description=(
                 "浮点滑条节点：拖动滑条输出浮点数值，步进 0.05，保留两位小数。"

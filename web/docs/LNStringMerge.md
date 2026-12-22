@@ -1,4 +1,4 @@
-# LN-String Merge
+# String Merge LN
 
 Merges multiple strings in connection order into one string. Inputs grow dynamically (connect one and the next appears, up to 50); the separator box sets what is inserted between strings (empty = direct concatenation); empty strings are skipped so no extra separators appear.
 

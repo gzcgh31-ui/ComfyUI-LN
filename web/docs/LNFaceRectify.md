@@ -1,4 +1,4 @@
-# LN-Face Rectify
+# Face Rectify LN
 
 Detects a face and straightens the whole image: angle from the median tilt of symmetric landmark pairs in the MediaPipe 478-point mesh, with a 0/90/180/270 degree orientation search so sideways and upside-down photos are uprighted too; Images without a detected face pass through unchanged. Requires the mediapipe package (pip install mediapipe).
 

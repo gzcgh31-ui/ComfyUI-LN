@@ -260,7 +260,7 @@ class LNImageConcat(io.ComfyNode):
         )
         return io.Schema(
             node_id="LNImageConcat",
-            display_name="LN-多图拼接",
+            display_name="多图拼接 LN",
             category="LN/图像",
             description=(
                 "按横向、纵向或网格方式拼接多张图像。首张图片为尺寸基准：横向拼接把其余图片等比缩放至首图高度后横排，"

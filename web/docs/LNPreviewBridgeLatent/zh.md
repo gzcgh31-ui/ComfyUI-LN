@@ -1,6 +1,6 @@
-# LN-桥接预览（Latent）
+# 桥接预览（Latent） LN
 
-在 latent 的预览图上用遮罩编辑器绘制遮罩，并把 latent 与遮罩传给下游（与 Impact Pack 的 PreviewBridgeLatent 用法一致）。遮罩会写入 latent 的 noise_mask；block 设为 if_empty_mask 时遮罩为空会阻断下游执行。
+在 latent 的预览图上用遮罩编辑器绘制遮罩，并把 latent 与遮罩传给下游。遮罩会写入 latent 的 noise_mask；block 设为 if_empty_mask 时遮罩为空会阻断下游执行。
 
 ## 输入（从上到下）
 
@@ -22,4 +22,4 @@
 
 ## 说明
 
-- 行为与 Impact Pack PreviewBridgeLatent 一致；服务端路由使用 /ln/ 前缀，不依赖 Impact Pack。
+- 服务端路由使用 /ln/ 前缀。

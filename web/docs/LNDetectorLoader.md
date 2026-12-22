@@ -1,6 +1,6 @@
-# LN-DetectorLoader
+# DetectorLoader LN
 
-Loads a YOLO detection model (same usage as Impact Pack's UltralyticsDetectorProvider): models live in ComfyUI/models/ultralytics/bbox (detection) or models/ultralytics/segm (segmentation). A bbox model outputs only a bbox detector; a segm model outputs both bbox and segm detectors sharing one model. Outputs use Impact Pack's BBOX_DETECTOR / SEGM_DETECTOR types and can feed Impact Detailer nodes. When the folders are empty, default models (face/hand/person) download on first run.
+Loads a YOLO detection model: models live in ComfyUI/models/ultralytics/bbox (detection) or models/ultralytics/segm (segmentation). A bbox model outputs only a bbox detector; a segm model outputs both bbox and segm detectors sharing one model. Outputs BBOX_DETECTOR / SEGM_DETECTOR types for SimpleSegDetector LN and similar nodes. When the folders are empty, default models (face/hand/person) download on first run.
 
 ## Inputs
 
@@ -17,6 +17,6 @@ Loads a YOLO detection model (same usage as Impact Pack's UltralyticsDetectorPro
 
 ## Notes
 
-- bbox/segm is decided by the folder prefix, same as Impact Subpack: put segmentation models in the segm folder to get a segm detector.
+- bbox/segm is decided by the folder prefix: put segmentation models in the segm folder to get a segm detector.
 - Auto-downloaded defaults: bbox/face_yolov8m.pt, bbox/hand_yolov8s.pt, segm/person_yolov8m-seg.pt.
 - Requires the ultralytics library (declared in the plugin requirements).

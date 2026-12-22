@@ -132,7 +132,7 @@ def crop_to_bounding_box(
         images = _normalize_image(image)
         if tuple(images.shape[1:3]) != (mask_height, mask_width):
             # 用 "disabled" 拉伸对齐到遮罩坐标系；"center" 会先居中裁剪，
-            # 宽高比不同时裁到的内容与遮罩区域错位（与 LN-遮罩裁剪一致）。
+            # 宽高比不同时裁到的内容与遮罩区域错位（与 遮罩裁剪 LN一致）。
             images = common_upscale(
                 images.movedim(-1, 1),
                 mask_width,
@@ -155,7 +155,7 @@ class LNMaskBoundingBox(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNMaskBoundingBox",
-            display_name="LN-遮罩边界框",
+            display_name="遮罩边界框 LN",
             category="LN/遮罩",
             description=(
                 "计算遮罩中所有非零像素的外接矩形，并按该区域同时裁剪图像与遮罩，"

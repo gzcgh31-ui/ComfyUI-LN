@@ -8,39 +8,41 @@ A personal ComfyUI V3 multi-node pack. All nodes live under the `LN` root catego
 
 | Node | Category | Purpose |
 | --- | --- | --- |
-| LN-GPT Image 2 | `LN/API` | Generate/edit images through an OpenAI-compatible image service |
-| LN-Image Compare | `LN/图像` | Draggable A/B divider comparison preview |
-| LN-Multi Image Concat | `LN/图像` | Concatenate images horizontally, vertically, or in a grid; two-image split modes |
-| LN-Face Rectify | `LN/图像` | Auto-straighten tilted/sideways face photos by the eye line |
-| LN-Face Angle Restore | `LN/图像` | Rotate a rectified image back to its original angle (pairs with LN-Face Rectify) |
-| LN-Face Align | `LN/图像` | Align a face to a reference face or a standard template (similarity transform) |
-| LN-Remove Solid Background | `LN/图像` | Remove a solid-color background, outputs cutout, mask and inpaint mask |
-| LN-Outpaint Board | `LN/图像` | Drag-to-edit outpaint region with ratio lock and size caps |
-| LN-Image Title | `LN/文本` | Add title bars outside/inside the image |
-| LN-Text Adder | `LN/文本` | Render text with fonts from the plugin `fonts/` folder |
-| LN-Mask Crop | `LN/遮罩` | Crop to a mask region and pack a stitcher for paste-back |
-| LN-Stitcher | `LN/遮罩` | Paste a repair back by mask or bounding box with feather/color match |
-| LN-Mask Bounding Box | `LN/遮罩` | Mask bounding box with padding, blur and shape outputs |
-| LN-Stitcher to Bounding Box | `LN/遮罩` | Convert a stitcher to its bounding box |
-| LN-Mask Area Condition | `LN/遮罩` | Boolean conditions from mask area percentage |
-| LN-Is Empty | `LN/工具` | Test whether any input is empty |
-| LN-Random Seed | `LN/工具` | Random seed with fixed/randomize/increment modes |
-| LN-Slider | `LN/工具` | Float slider value (step 0.05) |
-| LN-Watermark | `LN/图像` | Text or image watermark with position, rotation, tiling and opacity |
-| LN-DetectorLoader | `LN/检测分割` | YOLO detector loader (Impact-compatible BBOX/SEGM_DETECTOR) |
-| LN-SamLoader | `LN/检测分割` | SAM model loader (SAM1/MobileSAM/SAM2/SAM3, Impact-compatible SAM_MODEL) |
-| LN-SimpleSegDetector | `LN/检测分割` | Simple Seg detection (Impact SimpleDetector flow; SEGS + masks) |
+| GPT Image 2 LN | `LN/API` | Generate/edit images through an OpenAI-compatible image service |
+| Image Compare LN | `LN/图像` | Draggable A/B divider comparison preview |
+| Multi Image Concat LN | `LN/图像` | Concatenate images horizontally, vertically, or in a grid; two-image split modes |
+| Face Rectify LN | `LN/图像` | Auto-straighten tilted/sideways face photos by the eye line |
+| Face Angle Restore LN | `LN/图像` | Rotate a rectified image back to its original angle (pairs with Face Rectify LN) |
+| Face Align LN | `LN/图像` | Align a face to a reference face or a standard template (similarity transform) |
+| Remove Solid Background LN | `LN/图像` | Remove a solid-color background, outputs cutout, mask and inpaint mask |
+| Outpaint Board LN | `LN/图像` | Drag-to-edit outpaint region with ratio lock and size caps |
+| Image Title LN | `LN/文本` | Add title bars outside/inside the image |
+| Text Adder LN | `LN/文本` | Render text with fonts from the plugin `fonts/` folder |
+| Mask Crop LN | `LN/遮罩` | Crop to a mask region and pack a stitcher for paste-back |
+| Stitcher LN | `LN/遮罩` | Paste a repair back by mask or bounding box with feather/color match |
+| Mask Bounding Box LN | `LN/遮罩` | Mask bounding box with padding, blur and shape outputs |
+| Stitcher LN to Bounding Box | `LN/遮罩` | Convert a stitcher to its bounding box |
+| Mask Area Condition LN | `LN/遮罩` | Boolean conditions from mask area percentage |
+| Is Empty LN | `LN/工具` | Test whether any input is empty |
+| Random Seed LN | `LN/工具` | Random seed with fixed/randomize/increment modes |
+| Slider LN | `LN/工具` | Float slider value (step 0.05) |
+| Watermark LN | `LN/图像` | Text or image watermark with position, rotation, tiling and opacity |
+| DetectorLoader LN | `LN/检测分割` | YOLO detector loader (BBOX/SEGM_DETECTOR) |
+| SamLoader LN | `LN/检测分割` | SAM model loader (SAM1/MobileSAM/SAM2/SAM3, SAM_MODEL) |
+| SimpleSegDetector LN | `LN/检测分割` | Simple Seg detection (SEGS + masks) |
 
-| LN-Float Value | `LN/工具` | Float value with 0.01 step, unlimited range |
-| LN-String Merge | `LN/文本` | Merge dynamic string inputs with a separator |
-| LN-Image & Mask Preview | `LN/图像` | Composite mask over image with color picker, preview + output |
-| LN-Mask Grow & Blur | `LN/遮罩` | Mask grow/shrink + blur via distance transform (KJ-compatible params) |
-| LN-Preview Bridge (Image) | `LN/工具` | Edit mask over image in mask editor (Impact PreviewBridge behavior) |
-| LN-Preview Bridge (Latent) | `LN/工具` | Edit mask over latent preview (Impact PreviewBridgeLatent behavior) |
-| LN-Text Redraw | `LN/文本` | Redraw OCR text (`<ref>/<box>` relative coords) onto a clean background, with color sampling and slant estimation |
-| LN-OCR Detect | `LN/文本` | Recognize text with positions via RapidOCR (PP-OCR, CPU); OCR text output connects directly to LN-Text Redraw, plus text mask, annotated image and plain text |
-| LN-Detail Transfer | `LN/图像` | Transfer texture detail from a source image onto a target image (frequency-separation style, 11 blend modes, Easy-Use Image Detail Transfer behavior) |
-| LN-Krea2 Edit Patch | `LN/工具` | Patch Krea 2 to consume reference latents from conditioning (ostris Krea 2 Ostris Edit Model Patch replica, incl. kv_cache mode for kv_cache-trained LoRAs) |
+| Float Value LN | `LN/工具` | Float value with 0.01 step, unlimited range |
+| String Merge LN | `LN/文本` | Merge dynamic string inputs with a separator |
+| Image & Mask Preview LN | `LN/图像` | Composite mask over image with color picker, preview + output |
+| Mask Grow & Blur LN | `LN/遮罩` | Mask grow/shrink + blur via distance transform (KJ-compatible params) |
+| Preview Bridge (Image) LN | `LN/工具` | Edit mask over image in mask editor |
+| Preview Bridge (Latent) LN | `LN/工具` | Edit mask over latent preview |
+| Text Redraw LN | `LN/文本` | Redraw OCR text (`<ref>/<box>` relative coords) onto a clean background, with color sampling and slant estimation |
+| OCR Detect LN | `LN/文本` | Recognize text with positions via RapidOCR (PP-OCR, CPU); OCR text output connects directly to Text Redraw LN, plus text mask, annotated image and plain text |
+| Detail Transfer LN | `LN/图像` | Transfer texture detail from a source image onto a target image (frequency-separation style, 11 blend modes) |
+| Set LN / Get LN | `LN/工具` | Hide wires by name: frontend virtual nodes, Get resolves to the Set source at queue time; right-click menu, convert outputs to Set/Get, cross-subgraph |
+| Preview as Text LN | `LN/工具` | Show any input value as text in the node and output it as a string (official Preview as Text conversion) |
+| Krea2 Edit Patch LN | `LN/工具` | Patch Krea 2 to consume reference latents from conditioning (incl. kv_cache mode for kv_cache-trained LoRAs) |
 
 ## Install
 

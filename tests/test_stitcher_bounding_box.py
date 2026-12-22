@@ -132,7 +132,7 @@ class StitcherBoundingBoxStructureTests(unittest.TestCase):
     def test_schema_is_localized_and_under_the_mask_category(self):
         source = MODULE_PATH.read_text(encoding="utf-8")
         self.assertIn('node_id="LNStitcherBoundingBox"', source)
-        self.assertIn('display_name="LN-拼接器到边界框"', source)
+        self.assertIn('display_name="拼接器到边界框 LN"', source)
         self.assertIn('category="LN/遮罩"', source)
         self.assertIn('io.Custom("STITCHER")', source)
         self.assertIn("io.BoundingBox.Output", source)

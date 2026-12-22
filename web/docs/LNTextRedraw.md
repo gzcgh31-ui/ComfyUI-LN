@@ -1,4 +1,4 @@
-# LN-Text Redraw
+# Text Redraw LN
 
 Redraws text onto a clean background image from OCR results: paste <ref>text</ref><box><x1><y1><x2><y2></box> entries (coordinates are 0-1000 relative values), font size auto-fits each box, and positions stay put however the background is scaled. Color can be picked manually or sampled per box from the original image; slanted text can be angle-estimated from the original and drawn rotated. Fonts come from the plugin fonts/ folder only. For crisp HD text, upscale the background first, then feed it here.
 

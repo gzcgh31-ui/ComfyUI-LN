@@ -1,6 +1,6 @@
-# LN-Preview Bridge (Image)
+# Preview Bridge (Image) LN
 
-Edit a mask over the input image with the mask editor and pass image + mask downstream (same usage as Impact Pack's PreviewBridge). Right-click the node to open the mask editor; with block set to if_empty_mask, an empty mask blocks downstream execution.
+Edit a mask over the input image with the mask editor and pass image + mask downstream. Right-click the node to open the mask editor; with block set to if_empty_mask, an empty mask blocks downstream execution.
 
 ## Inputs (top to bottom)
 
@@ -21,4 +21,4 @@ Edit a mask over the input image with the mask editor and pass image + mask down
 
 ## Notes
 
-- Behavior matches Impact Pack PreviewBridge; server routes use the /ln/ prefix and no Impact Pack dependency is required.
+- Server routes use the /ln/ prefix.

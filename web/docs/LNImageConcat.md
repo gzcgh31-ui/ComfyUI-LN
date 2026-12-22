@@ -1,4 +1,4 @@
-# LN-Image Concat
+# Image Concat LN
 
 Concatenates multiple images horizontally, vertically, or in a grid. The first image sets the size baseline: horizontal scales the rest to the first image's height, vertical to its width, grid fits each image centered in a first-image-sized cell. Grid Columns 0 computes columns automatically (square root of the image count, rounded up).
 

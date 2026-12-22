@@ -29,7 +29,7 @@ class LNIsEmpty(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNIsEmpty",
-            display_name="LN-是否为空",
+            display_name="是否为空 LN",
             category="LN/工具",
             description="判断任意类型输入是否为空：未连接或为空输出 true，有内容输出 false。",
             search_aliases=["是否为空", "空判断", "判空", "Is Empty", "Is Null", "Empty"],

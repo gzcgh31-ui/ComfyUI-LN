@@ -118,7 +118,7 @@ class LNMaskAreaCondition(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNMaskAreaCondition",
-            display_name="LN-遮罩面积条件",
+            display_name="遮罩面积条件 LN",
             category="LN/遮罩",
             description=(
                 "统计遮罩非零像素占画面的百分比，并按「面积下限/面积上限」判断大小："

@@ -1,4 +1,4 @@
-"""LN-Krea2编辑补丁：让 Krea 2 模型读 conditioning 里的参考图 latent。
+"""Krea2编辑补丁 LN：让 Krea 2 模型读 conditioning 里的参考图 latent。
 
 完全仿照 ostris/ComfyUI-Krea2-Ostris-Edit 的 Krea2OstrisEditModelPatch
 （MIT 许可，见 THIRD_PARTY_NOTICES.md）：参考 latent 以 RoPE 第一轴
@@ -451,9 +451,9 @@ class LNKrea2OstrisEditPatch(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNKrea2OstrisEditPatch",
-            display_name="LN-Krea2编辑补丁",
+            display_name="Krea2编辑补丁 LN",
             category="LN/工具",
-            description="给 Krea 2 模型打补丁，让它能读 conditioning 里的参考图 latent（index_timestep_zero 方式，与 ai-toolkit 编辑训练一致），完全仿照 ostris 的 Krea 2 Ostris Edit Model Patch。参考图由编码节点（如 Text Encode Krea 2 Ostris Edit 或官方 ReferenceLatent）塞进 conditioning，本节点只连模型；没有参考图时与原版模型完全一致，可常驻工作流。新版 ComfyUI 核心已原生支持参考图联合注意力，但没有 kv_cache 隔离几何，kv_cache 训练的 LoRA 必须用本节点并打开 KV缓存。",
+            description="给 Krea 2 模型打补丁，让它能读 conditioning 里的参考图 latent（index_timestep_zero 方式）。参考图由编码节点（如 ReferenceLatent）塞进 conditioning，本节点只连模型；没有参考图时与原模型完全一致，可常驻工作流。kv_cache 训练的 LoRA 必须打开 KV缓存。",
             search_aliases=["Krea2", "Ostris", "编辑补丁", "kv_cache", "参考图"],
             inputs=[
                 io.Model.Input(
@@ -467,7 +467,7 @@ class LNKrea2OstrisEditPatch(io.ComfyNode):
                     default=False,
                     label_on="开",
                     label_off="关",
-                    tooltip="原版 kv_cache 开关：参考图的注意力 K/V 先单独算一遍（t=0、参考图只和自己算注意力）并缓存，每步直接注入，参考图不进每步序列。仅 ai-toolkit 用 kv_cache 训练的 LoRA 才开；普通编辑 LoRA 必须关，开了出图错误。",
+                    tooltip="kv_cache 开关：参考图的注意力 K/V 先单独算一遍（t=0、参考图只和自己算注意力）并缓存，每步直接注入，参考图不进每步序列。仅 ai-toolkit 用 kv_cache 训练的 LoRA 才开；普通编辑 LoRA 必须关，开了出图错误。",
                 ),
             ],
             outputs=[

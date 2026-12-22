@@ -1,6 +1,6 @@
-# LN-SamLoader
+# SamLoader LN
 
-Loads a SAM (Segment Anything) model (same usage as Impact Pack's SAMLoader): models live in ComfyUI/models/sams. Supports SAM1 (vit_b/vit_l/vit_h by filename), MobileSAM, SAM2/SAM2.1 (needs the sam2 library) and SAM3 (filenames starting with sam3, needs a recent ComfyUI). The output uses Impact Pack's SAM_MODEL type and can feed Impact SAMDetector nodes. When the folder is empty, sam_vit_b (about 375MB) downloads on first run.
+Loads a SAM (Segment Anything) model: models live in ComfyUI/models/sams. Supports SAM1 (vit_b/vit_l/vit_h by filename), MobileSAM, SAM2/SAM2.1 (needs the sam2 library) and SAM3 (filenames starting with sam3, needs a recent ComfyUI). The output is SAM_MODEL type for SimpleSegDetector LN. When the folder is empty, sam_vit_b (about 375MB) downloads on first run.
 
 ## Inputs
 
@@ -13,7 +13,7 @@ Loads a SAM (Segment Anything) model (same usage as Impact Pack's SAMLoader): mo
 
 | Output | Type | Description |
 | --- | --- | --- |
-| `sam_model` | SAM_MODEL | SAM model for LN-SimpleSegDetector or Impact SAMDetector nodes. |
+| `sam_model` | SAM_MODEL | SAM model for SimpleSegDetector LN. |
 
 ## Notes
 

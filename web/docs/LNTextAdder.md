@@ -1,4 +1,4 @@
-# LN-Text Adder
+# Text Adder LN
 
 Renders text onto an image with adjustable font, size, spacing, position, max width, alignment and outline. The Font dropdown lists only font files in the plugin fonts/ folder; add fonts there and restart ComfyUI to use them. System fonts are not read.
 

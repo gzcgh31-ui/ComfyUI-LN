@@ -1,4 +1,4 @@
-# LN-Float Value
+# Float Value LN
 
 Float value node: 0.01 steps, two decimals, effectively unlimited range (±1 billion). Use it to feed parameters whose built-in step is too coarse (e.g. CFG, LoRA strength): convert the parameter to an input and connect this node.
 

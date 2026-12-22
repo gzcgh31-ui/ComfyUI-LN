@@ -1,6 +1,6 @@
 {
   "LNMaskBoundingBox": {
-    "display_name": "LN-Mask Bounding Box",
+    "display_name": "Mask Bounding Box LN",
     "description": "Computes the bounding box of every non-zero pixel in a mask, crops the image and the mask to that region, and outputs the top-left offset plus the box size.",
     "inputs": {
       "image": {
@@ -48,7 +48,7 @@
     }
   },
   "LNImageTitle": {
-    "display_name": "LN-Image Title",
+    "display_name": "Image Title LN",
     "description": "Adds an outside title bar above or below the image, or overlays a title inside the image; batch images can take per-line titles.",
     "inputs": {
       "image": {
@@ -122,7 +122,7 @@
     }
   },
   "LNMaskAreaCondition": {
-    "display_name": "LN-Mask Area Condition",
+    "display_name": "Mask Area Condition LN",
     "description": "Measures how much of the frame a mask covers and judges it against an area range: below the minimum, inside the range, above the maximum, plus the untouched mask and a text summary.",
     "inputs": {
       "mask": {
@@ -186,12 +186,12 @@
     }
   },
   "LNStitcherBoundingBox": {
-    "display_name": "LN-Stitcher Bounding Box",
-    "description": "Reads the crop in original-image coordinates from an LN-Mask Crop or Inpaint Crop stitcher for other crop, drawing or composite nodes.",
+    "display_name": "Stitcher Bounding Box LN",
+    "description": "Reads the crop in original-image coordinates from an Mask Crop LN or Inpaint Crop stitcher for other crop, drawing or composite nodes.",
     "inputs": {
       "stitcher": {
         "name": "Stitcher",
-        "tooltip": "Reads the crop in original-image coordinates from an LN-Mask Crop or Inpaint Crop stitcher for other crop, drawing or composite nodes."
+        "tooltip": "Reads the crop in original-image coordinates from an Mask Crop LN or Inpaint Crop stitcher for other crop, drawing or composite nodes."
       }
     },
     "outputs": {
@@ -218,8 +218,8 @@
     }
   },
   "LNMaskCrop": {
-    "display_name": "LN-Mask Crop",
-    "description": "Crops the picture down to a mask-sized patch for inpainting and packs the position, mask and target size into a stitcher for LN-Stitcher to paste back.",
+    "display_name": "Mask Crop LN",
+    "description": "Crops the picture down to a mask-sized patch for inpainting and packs the position, mask and target size into a stitcher for Stitcher LN to paste back.",
     "inputs": {
       "image": {
         "name": "Image",
@@ -239,7 +239,7 @@
       },
       "feather_pixels": {
         "name": "Mask Blur Pixels",
-        "tooltip": "Blurs only the inpainting mask. Adjust paste transitions independently in LN-Stitcher."
+        "tooltip": "Blurs only the inpainting mask. Adjust paste transitions independently in Stitcher LN."
       },
       "invert": {
         "name": "Reverse Mask",
@@ -273,7 +273,7 @@
     "outputs": {
       "0": {
         "name": "Stitcher",
-        "tooltip": "Everything needed to paste back; connect it to LN-Stitcher."
+        "tooltip": "Everything needed to paste back; connect it to Stitcher LN."
       },
       "1": {
         "name": "Cropped Image",
@@ -286,7 +286,7 @@
     }
   },
   "LNStitcher": {
-    "display_name": "LN-Stitcher",
+    "display_name": "Stitcher LN",
     "description": "Pastes a repair by mask or whole crop rectangle, with independent edge blending. The original comes from the stitcher, or connect a background image to replace it.",
     "inputs": {
       "inpainted_image": {
@@ -334,7 +334,7 @@
     }
   },
   "LNGPTImage2": {
-    "display_name": "LN-GPT Image 2",
+    "display_name": "GPT Image 2 LN",
     "description": "Generates or edits GPT Image pictures through an OpenAI-compatible custom image service. Requests may consume credits.",
     "inputs": {
       "prompt": {
@@ -426,7 +426,7 @@
     }
   },
   "LNImageCompare": {
-    "display_name": "LN-Image Compare",
+    "display_name": "Image Compare LN",
     "description": "Drag the divider inside the node to compare two images at the same position.",
     "inputs": {
       "image_a": {
@@ -441,7 +441,7 @@
     "outputs": {}
   },
   "LNImageConcat": {
-    "display_name": "LN-Image Concat",
+    "display_name": "Image Concat LN",
     "description": "Concatenates multiple images horizontally, vertically, or in a grid. The first image sets the size baseline: horizontal scales the rest to the first image's height, vertical to its width, grid fits each image centered in a first-image-sized cell. Grid Columns 0 computes columns automatically (square root of the image count, rounded up).",
     "inputs": {
       "images": {
@@ -488,7 +488,7 @@
     }
   },
   "LNIsEmpty": {
-    "display_name": "LN-Is Empty",
+    "display_name": "Is Empty LN",
     "description": "Checks whether any input is empty: outputs true when unconnected or empty, false when it has content.",
     "inputs": {
       "value": {
@@ -504,7 +504,7 @@
     }
   },
   "LNOutpaintBoard": {
-    "display_name": "LN-Outpaint Board",
+    "display_name": "Outpaint Board LN",
     "description": "Drag inside the node to edit the outpaint region: expand or crop each side, with ratio locking, a maximum output long edge and multiple alignment; outputs the expanded image, mask and whether outpainting exists.",
     "inputs": {
       "image": {
@@ -572,8 +572,8 @@
     }
   },
   "LNRandomSeed": {
-    "display_name": "LN-Random Seed",
-    "description": "Recreates the rgthree Seed node: randomize every queue, fixed random, or previous queued value plus/minus one.",
+    "display_name": "Random Seed LN",
+    "description": "Random seed: randomize every queue, fixed random, or previous queued value plus/minus one.",
     "inputs": {
       "seed": {
         "name": "Seed",
@@ -588,7 +588,7 @@
     }
   },
   "LNRemoveSolidColorBackground": {
-    "display_name": "LN-Remove Solid Background",
+    "display_name": "Remove Solid Background LN",
     "description": "Estimates the dominant solid background color from the image borders and removes matching colors across the whole image.",
     "inputs": {
       "image": {
@@ -628,7 +628,7 @@
     }
   },
   "LNTextAdder": {
-    "display_name": "LN-Text Adder",
+    "display_name": "Text Adder LN",
     "description": "Renders text onto an image with adjustable font, size, spacing, position, max width, alignment and outline. The Font dropdown lists only font files in the plugin fonts/ folder; add fonts there and restart ComfyUI to use them. System fonts are not read.",
     "inputs": {
       "image": {
@@ -697,7 +697,7 @@
     }
   },
   "LNFaceRectify": {
-    "display_name": "LN-Face Rectify",
+    "display_name": "Face Rectify LN",
     "description": "Detects a face and straightens the whole image: angle from the median tilt of symmetric landmark pairs in the MediaPipe 478-point mesh, with a 0/90/180/270 degree orientation search so sideways and upside-down photos are uprighted too; Images without a detected face pass through unchanged. Requires the mediapipe package (pip install mediapipe).",
     "inputs": {
       "image": {
@@ -746,7 +746,7 @@
     }
   },
   "LNFaceAlign": {
-    "display_name": "LN-Face Align",
+    "display_name": "Face Align LN",
     "description": "Aligns the face in the target image to the face in a reference image (or a standard face template): position, size and angle. Uses the MediaPipe 478-point face mesh contour when available (scale from contour area, position from the contour bounding-box center, angle from the median tilt of symmetric point pairs); template mode fits eyes, nose tip and mouth corners. Resampling is anti-aliased, so downscaled edges stay smooth, and the face is never mirrored. With a reference image the output matches its size and the face overlaps the reference face; without one it outputs a square template-aligned image (ID photos, face-swap preprocessing). Frames without a detected face are only fitted to the output size. Requires the mediapipe package (pip install mediapipe).",
     "inputs": {
       "image": {
@@ -799,7 +799,7 @@
     }
   },
   "LNSlider": {
-    "display_name": "LN-Slider",
+    "display_name": "Slider LN",
     "description": "Float slider node: drag the slider to output a float value in 0.05 steps with two decimals. The minimum/maximum inputs set the slider range and are swapped automatically when reversed.",
     "inputs": {
       "min_value": {
@@ -823,8 +823,8 @@
     }
   },
   "LNDetectorLoader": {
-    "display_name": "LN-DetectorLoader",
-    "description": "Loads a YOLO detection model (same usage as Impact Pack's UltralyticsDetectorProvider): models live in ComfyUI/models/ultralytics/bbox (detection) or models/ultralytics/segm (segmentation). A bbox model outputs only a bbox detector; a segm model outputs both bbox and segm detectors sharing one model. Outputs use Impact Pack's BBOX_DETECTOR / SEGM_DETECTOR types and can feed Impact Detailer nodes. When the folders are empty, default models (face/hand/person) download on first run.",
+    "display_name": "DetectorLoader LN",
+    "description": "Loads a YOLO detection model: models live in ComfyUI/models/ultralytics/bbox (detection) or models/ultralytics/segm (segmentation). A bbox model outputs only a bbox detector; a segm model outputs both bbox and segm detectors sharing one model. Outputs BBOX_DETECTOR / SEGM_DETECTOR types for SimpleSegDetector LN and similar nodes. When the folders are empty, default models (face/hand/person) download on first run.",
     "inputs": {
       "model_name": {
         "name": "Model",
@@ -843,8 +843,8 @@
     }
   },
   "LNSamLoader": {
-    "display_name": "LN-SamLoader",
-    "description": "Loads a SAM (Segment Anything) model (same usage as Impact Pack's SAMLoader): models live in ComfyUI/models/sams. Supports SAM1 (vit_b/vit_l/vit_h by filename), MobileSAM, SAM2/SAM2.1 (needs the sam2 library) and SAM3 (filenames starting with sam3, needs a recent ComfyUI). The output uses Impact Pack's SAM_MODEL type and can feed Impact SAMDetector nodes. When the folder is empty, sam_vit_b (about 375MB) downloads on first run.",
+    "display_name": "SamLoader LN",
+    "description": "Loads a SAM (Segment Anything) model: models live in ComfyUI/models/sams. Supports SAM1 (vit_b/vit_l/vit_h by filename), MobileSAM, SAM2/SAM2.1 (needs the sam2 library) and SAM3 (filenames starting with sam3, needs a recent ComfyUI). The output is SAM_MODEL type for SimpleSegDetector LN. When the folder is empty, sam_vit_b (about 375MB) downloads on first run.",
     "inputs": {
       "model_name": {
         "name": "Model",
@@ -863,21 +863,21 @@
     "outputs": {
       "0": {
         "name": "SAM Model",
-        "tooltip": "SAM model for LN-SimpleSegDetector or Impact SAMDetector nodes."
+        "tooltip": "SAM model for SimpleSegDetector LN."
       }
     }
   },
   "LNSimpleSegDetector": {
-    "display_name": "LN-SimpleSegDetector",
-    "description": "Simple Seg detection (same flow as Impact Pack's SimpleDetectorForEach): the bbox detector produces SEGS first, then masks are refined by what is connected — a SAM model refines masks per box, otherwise a segm detector refines them, and when bbox and segm come from the same segm model the segm result is used directly. Outputs SEGS (Impact format, feeds Detailer nodes), a combined mask, a mask batch and a mask list (one full-image mask per target, processed one by one downstream). Image batches are not supported (same as Impact).",
+    "display_name": "SimpleSegDetector LN",
+    "description": "Simple Seg detection: the bbox detector produces SEGS first, then masks are refined by what is connected — a SAM model refines masks per box, otherwise a segm detector refines them, and when bbox and segm come from the same segm model the segm result is used directly. Outputs SEGS, a combined mask, a mask batch and a mask list (one full-image mask per target, processed one by one downstream). Image batches are not supported.",
     "inputs": {
       "bbox_detector": {
         "name": "Bbox Detector",
-        "tooltip": "Bbox detector from LN-DetectorLoader (or Impact's UltralyticsDetectorProvider)."
+        "tooltip": "Bbox detector from DetectorLoader LN."
       },
       "image": {
         "name": "Image",
-        "tooltip": "Image to detect in. Batches are rejected (same as Impact Pack)."
+        "tooltip": "Image to detect in. Batches are rejected."
       },
       "bbox_threshold": {
         "name": "Bbox Threshold",
@@ -909,7 +909,7 @@
       },
       "sam_mask_hint_threshold": {
         "name": "SAM Hint Threshold",
-        "tooltip": "Kept for Impact interface parity; the SAM hint here is fixed to center point plus box, so it currently has no effect."
+        "tooltip": "The SAM hint here is fixed to center point plus box, so it currently has no effect."
       },
       "post_dilation": {
         "name": "Post Dilation",
@@ -917,17 +917,17 @@
       },
       "sam_model_opt": {
         "name": "SAM Model (optional)",
-        "tooltip": "Optional SAM model from LN-SamLoader. When connected, SAM refines the masks (takes priority over the segm detector)."
+        "tooltip": "Optional SAM model from SamLoader LN. When connected, SAM refines the masks (takes priority over the segm detector)."
       },
       "segm_detector_opt": {
         "name": "Segm Detector (optional)",
-        "tooltip": "Optional segm detector from LN-DetectorLoader. Refines masks when no SAM is connected; used directly when it shares the bbox detector's model."
+        "tooltip": "Optional segm detector from DetectorLoader LN. Refines masks when no SAM is connected; used directly when it shares the bbox detector's model."
       }
     },
     "outputs": {
       "0": {
         "name": "segs",
-        "tooltip": "Detections in Impact format (cropped image/mask, confidence, crop region, bbox, label)."
+        "tooltip": "Detections (cropped image/mask, confidence, crop region, bbox, label)."
       },
       "1": {
         "name": "Combined Mask",
@@ -944,7 +944,7 @@
     }
   },
   "LNWatermark": {
-    "display_name": "LN-Watermark",
+    "display_name": "Watermark LN",
     "description": "Add a text or image watermark: connect Watermark Image for an image watermark, otherwise a text watermark is used. Text size is a percentage of the base height; image watermarks scale by their own size. Supports position, offsets, rotation, text tiling and opacity; batches are processed frame by frame.",
     "inputs": {
       "image": {
@@ -1026,7 +1026,7 @@
     }
   },
   "LNFloatValue": {
-    "display_name": "LN-Float Value",
+    "display_name": "Float Value LN",
     "description": "Float value node: 0.01 steps, two decimals, effectively unlimited range (±1 billion). Use it to feed parameters whose built-in step is too coarse (e.g. CFG, LoRA strength): convert the parameter to an input and connect this node.",
     "inputs": {
       "value": {
@@ -1042,7 +1042,7 @@
     }
   },
   "LNImageMaskPreview": {
-    "display_name": "LN-Image & Mask Preview",
+    "display_name": "Image & Mask Preview LN",
     "description": "Previews the composite of an image and a mask and always outputs the composite image: with both connected, the mask is overlaid in the chosen color and opacity; mask only previews the mask as grayscale; image only previews the image. The mask color is picked with a color picker. Batches are composited frame by frame, and a mask whose size differs from the image is resized to fit.",
     "inputs": {
       "image": {
@@ -1070,7 +1070,7 @@
     }
   },
   "LNStringMerge": {
-    "display_name": "LN-String Merge",
+    "display_name": "String Merge LN",
     "description": "Merges multiple strings in connection order into one string. Inputs grow dynamically (connect one and the next appears, up to 50); the separator box sets what is inserted between strings (empty = direct concatenation); empty strings are skipped so no extra separators appear.",
     "inputs": {
       "texts": {
@@ -1090,8 +1090,8 @@
     }
   },
   "LNMaskGrowBlur": {
-    "display_name": "LN-Mask Grow & Blur",
-    "description": "Grows/shrinks a mask with optional edge blur (parameters match KJ GrowMaskWithBlur; runs on GPU like KJ, with a CPU distance-transform fallback when no GPU is available): positive expand grows, negative shrinks; incremental_expandrate accumulates per frame (video masks); lerp_alpha/decay_factor smooth across frames; fill_holes fills enclosed holes. Outputs the processed mask and its inverse.",
+    "display_name": "Mask Grow & Blur LN",
+    "description": "Grows/shrinks a mask with optional edge blur (GPU when available, CPU distance-transform fallback otherwise): positive expand grows, negative shrinks; incremental_expandrate accumulates per frame (video masks); lerp_alpha/decay_factor smooth across frames; fill_holes fills enclosed holes. Outputs the processed mask and its inverse.",
     "inputs": {
       "mask": {
         "name": "Mask",
@@ -1142,8 +1142,8 @@
     }
   },
   "LNPreviewBridge": {
-    "display_name": "LN-Preview Bridge (Image)",
-    "description": "Edit a mask over the input image with the mask editor and pass image + mask downstream (same usage as Impact Pack's PreviewBridge). Right-click the node to open the mask editor; with block set to if_empty_mask, an empty mask blocks downstream execution.",
+    "display_name": "Preview Bridge (Image) LN",
+    "description": "Edit a mask over the input image with the mask editor and pass image + mask downstream. Right-click the node to open the mask editor; with block set to if_empty_mask, an empty mask blocks downstream execution.",
     "inputs": {
       "images": {
         "name": "Image",
@@ -1178,8 +1178,8 @@
     }
   },
   "LNPreviewBridgeLatent": {
-    "display_name": "LN-Preview Bridge (Latent)",
-    "description": "Edit a mask over a latent preview with the mask editor and pass latent + mask downstream (same usage as Impact Pack's PreviewBridgeLatent). The mask is written into the latent's noise_mask; with block set to if_empty_mask, an empty mask blocks downstream execution.",
+    "display_name": "Preview Bridge (Latent) LN",
+    "description": "Edit a mask over a latent preview with the mask editor and pass latent + mask downstream. The mask is written into the latent's noise_mask; with block set to if_empty_mask, an empty mask blocks downstream execution.",
     "inputs": {
       "latent": {
         "name": "Latent",
@@ -1218,8 +1218,8 @@
     }
   },
   "LNFaceRestore": {
-    "display_name": "LN-Face Angle Restore",
-    "description": "Pairs with LN-Face Rectify: connect the rectify node's Applied Angle output to this node's angle input and the straightened image rotates back to its original tilt (including 90° orientation fixes), handy when processing on the upright image and then pasting back at the original angle. The angle can also be typed manually; 0 passes the image through unchanged. Face Center mode requires the mediapipe package (pip install mediapipe).",
+    "display_name": "Face Angle Restore LN",
+    "description": "Pairs with Face Rectify LN: connect the rectify node's Applied Angle output to this node's angle input and the straightened image rotates back to its original tilt (including 90° orientation fixes), handy when processing on the upright image and then pasting back at the original angle. The angle can also be typed manually; 0 passes the image through unchanged. Face Center mode requires the mediapipe package (pip install mediapipe).",
     "inputs": {
       "image": {
         "name": "Image",
@@ -1227,7 +1227,7 @@
       },
       "angle": {
         "name": "Applied Angle",
-        "tooltip": "The rotation angle applied during rectification, in degrees: connect LN-Face Rectify's Applied Angle output directly (batches map frame by frame), or type a single value broadcast to all frames. 0 passes the image through."
+        "tooltip": "The rotation angle applied during rectification, in degrees: connect Face Rectify LN's Applied Angle output directly (batches map frame by frame), or type a single value broadcast to all frames. 0 passes the image through."
       },
       "center_mode": {
         "name": "Rotation Center",
@@ -1263,7 +1263,7 @@
     }
   },
   "LNTextRedraw": {
-    "display_name": "LN-Text Redraw",
+    "display_name": "Text Redraw LN",
     "description": "Redraws text onto a clean background image from OCR results: paste <ref>text</ref><box><x1><y1><x2><y2></box> entries (coordinates are 0-1000 relative values), font size auto-fits each box, and positions stay put however the background is scaled. Color can be picked manually or sampled per box from the original image; slanted text can be angle-estimated from the original and drawn rotated. Fonts come from the plugin fonts/ folder only. For crisp HD text, upscale the background first, then feed it here.",
     "inputs": {
       "image": {
@@ -1319,8 +1319,8 @@
     }
   },
   "LNDetailTransfer": {
-    "display_name": "LN-Detail Transfer",
-    "description": "Transfers texture detail from a detail image onto a target image: the target provides color and lighting (low frequency), the detail image provides texture, combined by blend mode — a frequency-separation style effect. Output size matches the detail image; the target is resized automatically when sizes differ. An optional mask limits the transfer area. Behavior references Easy-Use's Image Detail Transfer with the same parameters and blend modes; the node shows its own preview.",
+    "display_name": "Detail Transfer LN",
+    "description": "Transfers texture detail from a detail image onto a target image: the target provides color and lighting (low frequency), the detail image provides texture, combined by blend mode — a frequency-separation style effect. Output size matches the detail image; the target is resized automatically when sizes differ. An optional mask limits the transfer area. The node shows its own preview.",
     "inputs": {
       "target": {
         "name": "Target",
@@ -1368,8 +1368,8 @@
     }
   },
   "LNKrea2OstrisEditPatch": {
-    "display_name": "LN-Krea2 Edit Patch",
-    "description": "Patches a Krea 2 model so it consumes the reference latents carried in the conditioning (index_timestep_zero method, matching ai-toolkit edit training), faithfully replicating ostris's Krea 2 Ostris Edit Model Patch. Reference images are attached to the conditioning by an encode node (e.g. Text Encode Krea 2 Ostris Edit or the official ReferenceLatent); this node only takes the model wire. With no reference latents the patched model behaves exactly like stock, so it is safe to leave in the graph. Recent ComfyUI core supports reference latents natively (joint attention) but has no kv_cache isolated geometry; LoRAs trained with kv_cache must use this node with KV Cache on.",
+    "display_name": "Krea2 Edit Patch LN",
+    "description": "Patches a Krea 2 model so it consumes the reference latents carried in the conditioning (index_timestep_zero method). Reference images are attached to the conditioning by an encode node (e.g. ReferenceLatent); this node only takes the model wire. With no reference latents the patched model behaves exactly like stock, so it is safe to leave in the graph. LoRAs trained with kv_cache must use this node with KV Cache on.",
     "inputs": {
       "model": {
         "name": "Model",
@@ -1388,8 +1388,8 @@
     }
   },
   "LNOcrDetect": {
-    "display_name": "LN-OCR Detect",
-    "description": "Recognizes text in an image (Chinese, English, punctuation) with positions: the OCR Text output uses the <ref>text</ref><box>coords</box> format (0-1000 relative coordinates) and connects directly to LN-Text Redraw; also outputs a text mask, an annotated image (boxes + numbers, previewed in the node) and plain text. Engine: RapidOCR (PP-OCR models, CPU inference, models bundled with the package — no download).",
+    "display_name": "OCR Detect LN",
+    "description": "Recognizes text in an image (Chinese, English, punctuation) with positions: the OCR Text output uses the <ref>text</ref><box>coords</box> format (0-1000 relative coordinates) and connects directly to Text Redraw LN; also outputs a text mask, an annotated image (boxes + numbers, previewed in the node) and plain text. Engine: RapidOCR (PP-OCR models, CPU inference, models bundled with the package — no download).",
     "inputs": {
       "image": {
         "name": "Image",
@@ -1412,6 +1412,21 @@
       },
       "3": {
         "name": "Plain Text"
+      }
+    }
+  },
+  "LNPreviewAsTextNode": {
+    "display_name": "Preview as Text LN",
+    "description": "Shows any input value as text inside the node and also outputs it as a string. Right-click any node and choose Add Text Preview to attach one quickly; handy for debugging what a value actually is.",
+    "inputs": {
+      "source": {
+        "name": "Input",
+        "tooltip": "Any type. Shown as text in the node after running, and output as Text."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "Text"
       }
     }
   }

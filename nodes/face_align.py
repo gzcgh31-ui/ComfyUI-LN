@@ -202,7 +202,7 @@ class LNFaceAlign(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNFaceAlign",
-            display_name="LN-面部对齐",
+            display_name="面部对齐 LN",
             category="LN/图像",
             description=(
                 "把目标图的人脸对齐到参考图人脸（或标准脸模板）的位置、大小与角度："

@@ -326,7 +326,7 @@ class MaskAreaConditionStructureTests(unittest.TestCase):
     def test_schema_is_localized_and_under_mask_category(self):
         source = MODULE_PATH.read_text(encoding="utf-8")
         self.assertIn('node_id="LNMaskAreaCondition"', source)
-        self.assertIn('display_name="LN-遮罩面积条件"', source)
+        self.assertIn('display_name="遮罩面积条件 LN"', source)
         self.assertIn('category="LN/遮罩"', source)
         for label in ("遮罩", "面积下限", "面积上限", "整批统计", "图像"):
             self.assertIn(f'display_name="{label}"', source)

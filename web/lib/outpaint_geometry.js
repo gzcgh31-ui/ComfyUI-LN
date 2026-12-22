@@ -1,5 +1,5 @@
 /**
- * LN-外补画板的纯几何实现（不依赖 ComfyUI / DOM）。
+ * 外补画板 LN的纯几何实现（不依赖 ComfyUI / DOM）。
  *
  * 这里的 `outputGeometry` 与 `nodes/outpaint_board.py` 的 `output_geometry`
  * 逐行对应，两端由 `tests/outpaint_geometry_vectors.json` 的共享向量校验，

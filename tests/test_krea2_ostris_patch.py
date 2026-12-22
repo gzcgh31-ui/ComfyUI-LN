@@ -1,4 +1,4 @@
-"""LN-Krea2编辑补丁测试：假 DiT/block/attn + comfy 内部模块 stub。
+"""Krea2编辑补丁 LN测试：假 DiT/block/attn + comfy 内部模块 stub。
 
 真机 Krea2 模型不在测试环境里，这里验证仿照逻辑本身：参考 token 打包
 位置、联合 forward 输出形状、kv_cache 预计算的隔离性（K/V 与目标图/

@@ -339,7 +339,7 @@ class ImageTitleTests(unittest.TestCase):
         inputs = _schema_inputs()
 
         self.assertEqual(schema.node_id, "LNImageTitle")
-        self.assertEqual(schema.display_name, "LN-图片标题")
+        self.assertEqual(schema.display_name, "图片标题 LN")
         self.assertEqual(schema.category, "LN/文本")
         self.assertEqual(inputs["image"].display_name, "图片")
         self.assertEqual(inputs["titles"].display_name, "独立标题（每行一个）")

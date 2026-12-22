@@ -127,7 +127,7 @@ class LNImageMaskPreview(io.ComfyNode):
     def define_schema(cls) -> io.Schema:
         return io.Schema(
             node_id="LNImageMaskPreview",
-            display_name="LN-图像与遮罩预览",
+            display_name="图像与遮罩预览 LN",
             category="LN/图像",
             description=(
                 "预览图像与遮罩的合并效果，并始终输出合并图：图像和遮罩都连接时，"
