@@ -276,7 +276,14 @@ class ProjectStructureTests(unittest.TestCase):
         self.assertNotIn("PACKAGE_BADGE_NAME = \"ComfyUI-LN\"", source)
         self.assertIn('name: "ComfyUI-LN.NodeStyle"', source)
         self.assertIn('node.color = "#28506f"', source)
-        self.assertIn("scheduleLnBadge(node)", source)
+        # 标题「中文名 + 紧跟 LN 徽章」：画布 onDrawTitle 画徽章、
+        # drawBadges 抑制原生来源 LN、Vue 注入 span 并隐藏 core LN
+        self.assertIn("stripLnTitleSuffix(node)", source)
+        self.assertIn("removeOwnGoldBadge(node)", source)
+        self.assertIn("installCanvasTitleBadge(node)", source)
+        self.assertIn("drawLnTitleBadge(this, ctx)", source)
+        self.assertIn("processVueNodeRoot", source)
+        self.assertIn("ln-title-badge", source)
 
     def test_random_seed_reproduces_rgthree_contract(self):
         backend = (ROOT / "nodes" / "random_seed.py").read_text(encoding="utf-8")

@@ -1306,12 +1306,14 @@ app.registerExtension({
 const LN_SET_GET_SEARCH_DEFS = {
 	LNSetNode: {
 		display_name: "设置点 LN",
+		python_module: "custom_nodes.ComfyUI-LN",
 		category: "LN/工具",
 		description: "按名字存值，获取点可按名取用，免拉长线。",
 		search_aliases: ["设置点", "Set", "SetNode", "LNSetNode", "存值", "变量"],
 	},
 	LNGetNode: {
 		display_name: "获取点 LN",
+		python_module: "custom_nodes.ComfyUI-LN",
 		category: "LN/工具",
 		description: "按名字取用设置点存的值，免拉长线。",
 		search_aliases: ["获取点", "Get", "GetNode", "LNGetNode", "取用", "变量"],
@@ -1332,7 +1334,7 @@ app.registerExtension({
 					output_name: [],
 					output_is_list: [],
 					output_node: false,
-					python_module: "custom_nodes.frontend_only",
+					python_module: "custom_nodes.ComfyUI-LN",
 					...patch,
 				});
 			}
@@ -1350,7 +1352,12 @@ app.registerExtension({
 			category: ["ComfyUI-LN", "设置点/获取点", "设置点默认名字"],
 			tooltip: "设置点第一次连上插槽时名字框的初始值",
 			type: "combo",
-			options: ["empty", "slot name", "slot name (lowercase)", "slot name (UPPERCASE)"],
+			options: [
+				{ text: "空", value: "empty" },
+				{ text: "插槽名", value: "slot name" },
+				{ text: "插槽名（小写）", value: "slot name (lowercase)" },
+				{ text: "插槽名（大写）", value: "slot name (UPPERCASE)" },
+			],
 			defaultValue: "empty",
 		},
 		{
@@ -1359,7 +1366,11 @@ app.registerExtension({
 			category: ["ComfyUI-LN", "设置点/获取点", "显示虚拟连线"],
 			tooltip: "何时显示设置点与获取点之间的虚拟连线",
 			type: "combo",
-			options: ["never", "selected", "always"],
+			options: [
+				{ text: "从不", value: "never" },
+				{ text: "选中时", value: "selected" },
+				{ text: "总是", value: "always" },
+			],
 			defaultValue: "never",
 			onChange: () => app.canvas?.setDirty(true, true),
 		},
@@ -1383,7 +1394,7 @@ app.registerExtension({
 			id: "ComfyUI-LN.shiftMiddleClickSetGet",
 			name: "Shift+中键创建 Set/Get",
 			category: ["ComfyUI-LN", "设置点/获取点", "Shift+中键创建 Set/Get"],
-			tooltip: "Shift+中键点插槽时创建已连接的设置点（输出）或获取点（输入），代替 Reroute",
+			tooltip: "Shift+中键点插槽时创建已连接的设置点（输出）或获取点（输入），代替重路由节点",
 			type: "boolean",
 			defaultValue: true,
 		},
@@ -1391,7 +1402,7 @@ app.registerExtension({
 			id: "ComfyUI-LN.middleClickSetGet",
 			name: "中键创建 Set/Get",
 			category: ["ComfyUI-LN", "设置点/获取点", "中键创建 Set/Get"],
-			tooltip: "中键点插槽时创建 Set/Get 代替 Reroute（覆盖核心行为）",
+			tooltip: "中键点插槽时创建 Set/Get 代替重路由节点（覆盖核心行为）",
 			type: "boolean",
 			defaultValue: false,
 		},
@@ -1906,7 +1917,7 @@ app.registerExtension({
 			id: "ComfyUI-LN.showSetGetInConnectionMenu",
 			name: "连线菜单显示 Set/Get",
 			category: ["ComfyUI-LN", "设置点/获取点", "连线菜单显示 Set/Get"],
-			tooltip: "在插槽连线菜单里加添加设置点/获取点（在 Add Reroute 旁）",
+			tooltip: "在插槽连线菜单里加添加设置点/获取点（在官方「添加重路由」旁）",
 			type: "boolean",
 			defaultValue: true,
 		},

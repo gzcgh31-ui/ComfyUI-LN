@@ -243,6 +243,18 @@ searchExt.beforeRegisterVueAppNodeDefs(emptyDefs);
 assert.strictEqual(emptyDefs.length, 2);
 assert(emptyDefs.some(d => d.name === "LNGetNode" && d.display_name === "获取点 LN"));
 
+// 设置下拉汉化：显示中文、value 保持英文（旧存值兼容）
+const uiExt = extensions.find(e => e.settings);
+const naming = uiExt.settings.find(s => s.id === "ComfyUI-LN.setGetNaming");
+assert.deepStrictEqual(naming.options.map(o => o.text),
+  ["空", "插槽名", "插槽名（小写）", "插槽名（大写）"]);
+assert.deepStrictEqual(naming.options.map(o => o.value),
+  ["empty", "slot name", "slot name (lowercase)", "slot name (UPPERCASE)"]);
+const links = uiExt.settings.find(s => s.id === "ComfyUI-LN.showSetGetLinks");
+assert.deepStrictEqual(links.options.map(o => o.text), ["从不", "选中时", "总是"]);
+assert.deepStrictEqual(links.options.map(o => o.value),
+  ["never", "selected", "always"]);
+
 console.log(JSON.stringify({ ok: true }));
 """
 
@@ -263,6 +275,9 @@ class SetGetFrontendTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout.strip().splitlines()[-1]), {"ok": True})
 
     def test_node_style_ln_badge(self):
+        # 标题呈现「中文名 + 紧跟其后的 LN 徽章」：画布 onDrawTitle 在标题
+        # 文字右侧画浅色圆角徽章，drawBadges 只画扩展徽章以抑制原生来源
+        # LN；Vue 路径注入 span 并隐藏 core 组 LN。标题文本去 LN 后缀。
         node = shutil.which("node")
         if not node:
             self.skipTest("node not available")
@@ -275,54 +290,119 @@ global.app = {
   graph: { setDirtyCanvas() {} },
 };
 global.requestAnimationFrame = (fn) => fn();
-class FakeBadge { constructor(opts) { Object.assign(this, opts); } }
-global.LGraphBadge = FakeBadge;
+global.window = {};
 let src = fs.readFileSync(process.argv[2], "utf8");
 src = src.replace(/^import \{ app \}.*$/m, "const app = global.app;");
 eval(src);
 assert(ext && ext.nodeCreated, "extension registered");
 
-// 原生徽章路径：金色 LN 徽章挂到 badges
-const n1 = { comfyClass: "LNOcrDetect", title: "OCR检测 LN", badges: [], size: [200, 80], flags: {} };
-ext.nodeCreated(n1);
-const badge = n1.badges.map(b => typeof b === "function" ? b() : b)
-  .find(b => b && b.text === "LN");
-assert(badge, "LN badge added");
-assert.strictEqual(badge.bgColor, "#e8c476");
-assert.strictEqual(badge.fgColor, "#201503");
-assert.strictEqual(n1.title, "OCR检测", "title drops LN suffix, badge carries LN");
-assert.strictEqual(n1.badges.length, 1, "exactly one badge");
+function fakeCtx() {
+  const calls = { fillText: [], roundRect: [] };
+  return {
+    calls, font: "", fillStyle: "", textAlign: "", textBaseline: "",
+    save() {}, restore() {}, beginPath() {}, fill() {}, rect() {},
+    measureText(t) { return { width: t.length * 10 }; },
+    roundRect(x, y, w, h, r) { calls.roundRect.push([x, y, w, h, r]); },
+    fillText(t, x, y) { calls.fillText.push([t, x, y]); },
+  };
+}
 
-// 前端原生深色 LN 徽章 + 旧版 ComfyUI-LN 徽章并排时，只留一个金色 LN
+// 画布：标题去后缀，onDrawTitle 在标题右侧画 LN 徽章
+const n1 = { comfyClass: "LNImageMaskPreview", title: "图像与遮罩预览 LN",
+  badges: [], size: [260, 80], width: 260, flags: {},
+  titleFontStyle: "14px Inter", getTitle() { return this.title; } };
+ext.nodeCreated(n1);
+assert.strictEqual(n1.title, "图像与遮罩预览");
+assert.strictEqual(typeof n1.onDrawTitle, "function", "canvas badge hook");
+const ctx1 = fakeCtx();
+n1.onDrawTitle(ctx1);
+assert.strictEqual(ctx1.calls.roundRect.length, 1, "badge pill drawn");
+assert.strictEqual(ctx1.calls.fillText[0][0], "LN");
+// 徽章紧跟标题：x = 30(标题起点) + 标题宽(7字*10) + 6(间距)
+assert.strictEqual(ctx1.calls.roundRect[0][0], 30 + 70 + 6, "badge tight after title");
+
+// 原生来源徽章抑制：drawBadges 只画扩展徽章，不画 core 行
+let drawn = [];
+const extBadge = { height: 18, getWidth: () => 30,
+  draw(ctx, x, y) { drawn.push([x, y]); } };
+const n2 = { comfyClass: "LNOcrDetect", title: "OCR检测 LN",
+  badges: [extBadge], size: [200, 80], width: 200, flags: {},
+  getTitle() { return this.title; } };
+ext.nodeCreated(n2);
+n2.drawBadges(fakeCtx());
+assert.strictEqual(drawn.length, 1, "only extension badge drawn");
+const n2b = { comfyClass: "LNOcrDetect", title: "OCR检测", badges: [],
+  size: [200, 80], width: 200, flags: {}, getTitle() { return this.title; } };
+ext.nodeCreated(n2b);
+drawn = [];
+n2b.drawBadges(fakeCtx());
+assert.strictEqual(drawn.length, 0, "no badges at all without extension badges");
+
+// 旧版本金色 LN 徽章被清掉，其他扩展徽章保留
 const n4 = { comfyClass: "LNTextRedraw", title: "文字重绘 LN",
-  badges: [{ text: "LN", bgColor: "#123" }, () => ({ text: "ComfyUI-LN" })],
-  size: [200, 80], flags: {} };
+  badges: [
+    { text: "LN", bgColor: "#e8c476", fgColor: "#201503" },
+    () => ({ text: "ComfyUI-LN", bgColor: "#e8c476" }),
+    { text: "other", bgColor: "#123456" },
+  ],
+  size: [200, 80], width: 200, flags: {}, getTitle() { return this.title; } };
 ext.nodeCreated(n4);
 assert.strictEqual(n4.title, "文字重绘");
-assert.strictEqual(n4.badges.length, 1, "duplicate badges removed");
-const only = typeof n4.badges[0] === "function" ? n4.badges[0]() : n4.badges[0];
-assert.strictEqual(only.text, "LN");
-assert.strictEqual(only.bgColor, "#e8c476");
+assert.strictEqual(n4.badges.length, 1, "own gold badges removed");
+assert.strictEqual(n4.badges[0].text, "other", "foreign badge kept");
 
-// 非 LN 节点不加
-const n2 = { comfyClass: "KSampler", badges: [], size: [200, 80], flags: {} };
-ext.nodeCreated(n2);
-assert.strictEqual(n2.badges.length, 0);
-
-// 无原生徽章构造器时降级画布自绘
-delete global.LGraphBadge;
-const n3 = { comfyClass: "LNSetNode", badges: [], size: [200, 80], flags: {} };
+// 非 LN 节点不动：不装徽章钩子、不改标题
+const n3 = { comfyClass: "KSampler", title: "KSampler LN", badges: [],
+  size: [200, 80], width: 200, flags: {} };
 ext.nodeCreated(n3);
-assert.strictEqual(typeof n3.onDrawForeground, "function", "canvas fallback installed");
-const calls = [];
-const ctx = {
-  save() {}, restore() {}, beginPath() {}, roundRect(...a) { calls.push(["roundRect", ...a]); },
-  rect() {}, fill() { calls.push(["fill", this.fillStyle]); },
-  fillText(t, x, y) { calls.push(["fillText", t, x, y]); },
-};
-n3.onDrawForeground(ctx);
-assert(calls.some(c => c[0] === "fillText" && c[1] === "LN"), "canvas pill draws LN");
-assert(calls.some(c => c[0] === "fill" && c[1] === "#e8c476"), "canvas pill gold");
+assert.strictEqual(n3.title, "KSampler LN");
+assert.strictEqual(n3.onDrawTitle, undefined);
+assert.strictEqual(n3.drawBadges, undefined);
+
+// Vue 路径：注入紧贴徽章 + 隐藏 core 组 LN + 防重复 + 不误伤其他节点
+function fakeEl(tag) {
+  return {
+    tag, children: [], style: {}, className: "", textContent: "",
+    attrs: {},
+    getAttribute(k) { return this.attrs[k] ?? null; },
+    appendChild(c) { this.children.push(c); return c; },
+    querySelector(sel) { return this._q?.[sel] ?? null; },
+    querySelectorAll(sel) { return this._qa?.[sel] ?? []; },
+  };
+}
+global.document = { createElement: (t) => fakeEl(t) };
+const titleEl = fakeEl("div");
+const textEl = fakeEl("div");
+titleEl.firstElementChild = textEl;
+titleEl.querySelector = (sel) =>
+  titleEl.children.find(c => c.className === "ln-title-badge") ?? null;
+const coreLn = fakeEl("div"); coreLn.textContent = "LN";
+const coreId = fakeEl("div"); coreId.textContent = "#5";
+const coreGroup = fakeEl("div");
+coreGroup.attrs["data-testid"] = "node-badge-group-core";
+coreGroup.children = [coreLn, coreId];
+const badgesEl = fakeEl("div");
+badgesEl.querySelectorAll = () => [coreGroup];
+const root = fakeEl("div");
+root.attrs["data-node-type"] = "LNTextRedraw";
+root._q = { '[data-part="node-title"]': titleEl,
+            '[data-testid="node-badges"]': badgesEl };
+window.__lnNodeStyle.processVueNodeRoot(root);
+assert.strictEqual(titleEl.children.length, 1, "vue badge injected");
+assert.strictEqual(titleEl.children[0].textContent, "LN");
+assert.strictEqual(textEl.style.flex, "0 1 auto", "title shrinks to content");
+assert.strictEqual(coreLn.style.display, "none", "native LN hidden");
+assert.notStrictEqual(coreGroup.style.display, "none", "group kept for #id");
+window.__lnNodeStyle.processVueNodeRoot(root);
+assert.strictEqual(titleEl.children.length, 1, "no duplicate badge");
+
+// 非 LN 节点 Vue 根元素不处理
+const otherRoot = fakeEl("div");
+otherRoot.attrs["data-node-type"] = "KSampler";
+otherRoot._q = { '[data-part="node-title"]': titleEl,
+                 '[data-testid="node-badges"]': badgesEl };
+window.__lnNodeStyle.processVueNodeRoot(otherRoot);
+assert.strictEqual(titleEl.children.length, 1, "foreign node untouched");
 console.log(JSON.stringify({ ok: true }));
 """
         with tempfile.TemporaryDirectory() as tmp:
