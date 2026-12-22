@@ -1414,20 +1414,5 @@
         "name": "Plain Text"
       }
     }
-  },
-  "LNPreviewAsTextNode": {
-    "display_name": "Preview as Text LN",
-    "description": "Shows any input value as text inside the node and also outputs it as a string. Right-click any node and choose Add Text Preview to attach one quickly; handy for debugging what a value actually is.",
-    "inputs": {
-      "source": {
-        "name": "Input",
-        "tooltip": "Any type. Shown as text in the node after running, and output as Text."
-      }
-    },
-    "outputs": {
-      "0": {
-        "name": "Text"
-      }
-    }
   }
 }

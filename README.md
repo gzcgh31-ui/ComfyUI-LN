@@ -41,7 +41,6 @@ A personal ComfyUI V3 multi-node pack. All nodes live under the `LN` root catego
 | OCR Detect LN | `LN/文本` | Recognize text with positions via RapidOCR (PP-OCR, CPU); OCR text output connects directly to Text Redraw LN, plus text mask, annotated image and plain text |
 | Detail Transfer LN | `LN/图像` | Transfer texture detail from a source image onto a target image (frequency-separation style, 11 blend modes) |
 | Set LN / Get LN | `LN/工具` | Hide wires by name: frontend virtual nodes, Get resolves to the Set source at queue time; right-click menu, convert outputs to Set/Get, cross-subgraph |
-| Preview as Text LN | `LN/工具` | Show any input value as text in the node and output it as a string (official Preview as Text conversion) |
 | Krea2 Edit Patch LN | `LN/工具` | Patch Krea 2 to consume reference latents from conditioning (incl. kv_cache mode for kv_cache-trained LoRAs) |
 
 ## Install

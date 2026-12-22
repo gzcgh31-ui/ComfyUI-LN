@@ -1,9 +1,8 @@
 import { app } from "../../scripts/app.js";
 
 const GPT_IMAGE_NODE_ID = "LNGPTImage2";
-const PACKAGE_BADGE_NAME = "ComfyUI-LN";
 const SHORT_PACKAGE_BADGE_NAME = "LN";
-// 全部 35 个 LN 节点：33 个后端节点与 nodes/*.py 的 node_id 一一对应，
+// 全部 34 个 LN 节点：32 个后端节点与 nodes/*.py 的 node_id 一一对应，
 // 另加前端虚拟节点 LNSetNode/LNGetNode（web/set_get.js）。
 const BRANDED_NODE_IDS = new Set([
     GPT_IMAGE_NODE_ID,
@@ -38,7 +37,6 @@ const BRANDED_NODE_IDS = new Set([
     "LNDetailTransfer",
     "LNKrea2OstrisEditPatch",
     "LNOcrDetect",
-    "LNPreviewAsTextNode",
     "LNSetNode",
     "LNGetNode",
 ]);
@@ -95,14 +93,78 @@ function installCanvasLnBadge(node) {
     };
 }
 
-// 给 LN 节点加金色 LN 徽章：优先前端原生 LGraphBadge（画布与 Nodes 2.0
-// Vue 标题都渲染，位置在标题栏右上）；没有构造器时克隆已有徽章对象改字改色；
-// 两者都没有才降级为画布自绘（Vue 下无徽章，标题后缀 LN 仍在）。
-function applyLnBadge(node, final = false) {
-    if (!isBrandedNode(node) || node.__lnBadgeAdded) return;
-    node.__lnBadgeAdded = true;
+// 标题只显示中文名，LN 只以金色徽章出现一次：画布标题去掉 LN 后缀
+// （display_name 保留「中文名 LN」用于搜索/菜单），徽章文本只写 LN，
+// 不出现 ComfyUI-LN 字样、不挂第二个徽章。
+function isBrandedNode(node) {
+    return BRANDED_NODE_IDS.has(node.comfyClass ?? node.type);
+}
+
+function stripLnTitleSuffix(node) {
+    if (!isBrandedNode(node) || typeof node.title !== "string") return;
+    const suffix = ` ${SHORT_PACKAGE_BADGE_NAME}`;
+    if (node.title.endsWith(suffix) && node.title.length > suffix.length) {
+        node.title = node.title.slice(0, -suffix.length);
+    }
+}
+
+function resolveBadge(entry) {
     try {
-        if (!Array.isArray(node.badges)) node.badges = [];
+        return typeof entry === "function" ? entry() : entry;
+    } catch {
+        return null;
+    }
+}
+
+// 前端原生包徽章（深色 LN）就地改成金色 LN，不再另加；重复的 LN /
+// ComfyUI-LN 徽章去掉，只留一个。徽章是 getter 函数时包一层，
+// 每次取徽章都套金色样式，防止前端重建徽章后变回深色。
+function applyLnBadge(node, final = false) {
+    if (!isBrandedNode(node)) return;
+    stripLnTitleSuffix(node);
+    if (!Array.isArray(node.badges)) node.badges = [];
+    let kept = false;
+    let changed = false;
+    const next = [];
+    for (const entry of node.badges) {
+        const badge = resolveBadge(entry);
+        const text = badge && typeof badge.text === "string" ? badge.text : null;
+        const isLnBadge = text === SHORT_PACKAGE_BADGE_NAME || text === "ComfyUI-LN";
+        if (isLnBadge && kept) {
+            changed = true;
+            continue;
+        }
+        if (isLnBadge) {
+            kept = true;
+            if (typeof entry === "function") {
+                if (wrappedBadgeGetters.has(entry)) {
+                    next.push(entry);
+                } else {
+                    const originalGetter = entry;
+                    const styledGetter = function (...args) {
+                        return styleLnBadge(originalGetter.apply(this, args));
+                    };
+                    wrappedBadgeGetters.add(styledGetter);
+                    next.push(styledGetter);
+                    changed = true;
+                }
+            } else {
+                styleLnBadge(entry);
+                next.push(entry);
+                changed = true;
+            }
+            continue;
+        }
+        next.push(entry);
+    }
+    node.badges = next;
+    if (kept) {
+        node.__lnBadgeAdded = true;
+        if (changed) app.graph?.setDirtyCanvas(true, true);
+        return;
+    }
+    if (node.__lnBadgeAdded) return;
+    try {
         const BadgeCtor = globalThis.LGraphBadge ?? globalThis.window?.LGraphBadge;
         if (typeof BadgeCtor === "function") {
             node.badges.push(styleLnBadge(new BadgeCtor({
@@ -110,89 +172,22 @@ function applyLnBadge(node, final = false) {
                 fgColor: LN_BADGE_FG,
                 bgColor: LN_BADGE_BG,
             })));
-            return;
-        }
-        const existing = node.badges
-            .map((entry) => {
-                try {
-                    return typeof entry === "function" ? entry() : entry;
-                } catch {
-                    return null;
-                }
-            })
-            .find((badge) => badge && typeof badge === "object");
-        if (existing) {
-            const clone = styleLnBadge(
-                Object.assign(Object.create(Object.getPrototypeOf(existing)), existing),
-            );
-            node.badges.push(() => clone);
+            node.__lnBadgeAdded = true;
+            app.graph?.setDirtyCanvas(true, true);
             return;
         }
     } catch {
         // 落到画布降级。
     }
-    if (!final) {
-        // 核心徽章可能还没挂上，等 schedule 的第二次调用再决定降级。
-        node.__lnBadgeAdded = false;
-        return;
-    }
+    if (!final) return;
+    node.__lnBadgeAdded = true;
     installCanvasLnBadge(node);
 }
 
-function isBrandedNode(node) {
-    return BRANDED_NODE_IDS.has(node.comfyClass ?? node.type);
-}
-
-function replacePackageBadgeText(badge) {
-    if (!badge || typeof badge.text !== "string") return badge;
-
-    const suffix = ` ${SHORT_PACKAGE_BADGE_NAME}`;
-    if (badge.text === SHORT_PACKAGE_BADGE_NAME) {
-        badge.text = PACKAGE_BADGE_NAME;
-    } else if (badge.text.endsWith(suffix)) {
-        badge.text = `${badge.text.slice(0, -suffix.length)} ${PACKAGE_BADGE_NAME}`;
-    }
-    return badge;
-}
-
-function applyPackageBadgeName(node) {
-    if (!isBrandedNode(node) || !Array.isArray(node.badges)) return;
-
-    // 只在真的改了徽标时才重绘画布：schedulePackageBadgeName 会调两次，
-    // 第二次通常无变化，不该再触发一次全画布重绘。
-    let changed = false;
-    for (let index = 0; index < node.badges.length; index += 1) {
-        const badgeEntry = node.badges[index];
-        if (typeof badgeEntry !== "function") {
-            const before = badgeEntry?.text;
-            replacePackageBadgeText(badgeEntry);
-            if (badgeEntry?.text !== before) changed = true;
-            continue;
-        }
-        if (wrappedBadgeGetters.has(badgeEntry)) continue;
-
-        const originalGetter = badgeEntry;
-        const brandedGetter = function (...args) {
-            return replacePackageBadgeText(originalGetter.apply(this, args));
-        };
-        wrappedBadgeGetters.add(brandedGetter);
-        node.badges[index] = brandedGetter;
-        changed = true;
-    }
-
-    if (changed) app.graph?.setDirtyCanvas(true, true);
-}
-
-function schedulePackageBadgeName(node) {
-    queueMicrotask(() => {
-        applyPackageBadgeName(node);
-        applyLnBadge(node);
-    });
+function scheduleLnBadge(node) {
+    queueMicrotask(() => applyLnBadge(node));
     if (typeof requestAnimationFrame === "function") {
-        requestAnimationFrame(() => {
-            applyPackageBadgeName(node);
-            applyLnBadge(node, true);
-        });
+        requestAnimationFrame(() => applyLnBadge(node, true));
     } else {
         applyLnBadge(node, true);
     }
@@ -212,11 +207,11 @@ app.registerExtension({
 
     nodeCreated(node) {
         applyNodeStyle(node);
-        schedulePackageBadgeName(node);
+        scheduleLnBadge(node);
     },
 
     loadedGraphNode(node) {
         applyNodeStyle(node);
-        schedulePackageBadgeName(node);
+        scheduleLnBadge(node);
     },
 });

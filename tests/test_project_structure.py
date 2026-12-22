@@ -272,10 +272,11 @@ class ProjectStructureTests(unittest.TestCase):
         self.assertIn('"LNImageCompare"', source)
         self.assertIn('"LNRandomSeed"', source)
         self.assertIn('"LNRemoveSolidColorBackground"', source)
-        self.assertIn('const PACKAGE_BADGE_NAME = "ComfyUI-LN"', source)
+        self.assertIn('const SHORT_PACKAGE_BADGE_NAME = "LN"', source)
+        self.assertNotIn("PACKAGE_BADGE_NAME = \"ComfyUI-LN\"", source)
         self.assertIn('name: "ComfyUI-LN.NodeStyle"', source)
         self.assertIn('node.color = "#28506f"', source)
-        self.assertIn("schedulePackageBadgeName(node)", source)
+        self.assertIn("scheduleLnBadge(node)", source)
 
     def test_random_seed_reproduces_rgthree_contract(self):
         backend = (ROOT / "nodes" / "random_seed.py").read_text(encoding="utf-8")

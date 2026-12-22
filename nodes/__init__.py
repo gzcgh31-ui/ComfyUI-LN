@@ -19,7 +19,6 @@ from .mask_crop import LNMaskCrop
 from .mask_grow_blur import LNMaskGrowBlur
 from .ocr_detect import LNOcrDetect
 from .outpaint_board import LNOutpaintBoard
-from .preview_as_text import LNPreviewAsTextNode
 from .preview_bridge import LNPreviewBridge, LNPreviewBridgeLatent
 from .random_seed import LNRandomSeed
 from .remove_solid_color_background import LNRemoveSolidColorBackground
@@ -67,7 +66,6 @@ NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
     LNMaskGrowBlur,
     LNPreviewBridge,
     LNPreviewBridgeLatent,
-    LNPreviewAsTextNode,
 )
 
 
@@ -104,6 +102,5 @@ __all__ = [
     "LNMaskGrowBlur",
     "LNImageMaskPreview",
     "LNFloatValue",
-    "LNPreviewAsTextNode",
     "NODE_CLASSES",
 ]

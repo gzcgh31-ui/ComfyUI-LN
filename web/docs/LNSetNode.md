@@ -17,7 +17,7 @@ Stores a value under a name so Get LN nodes anywhere in the workflow can use it 
 
 ## Notes
 
-- Right-click any node: 添加设置点 / 添加获取点 / 添加文本预览 / 将所有输出转为 Set/Get.
+- Right-click any node: 添加设置点 / 添加获取点 / 添加预览任意 / 将所有输出转为 Set/Get.
 - Right-click this node for 添加配对获取点， 获取点列表， 显示/隐藏连线， 转为普通连线.
 - Works across subgraphs: a Set in a parent graph is visible inside descendant subgraphs.
 - Settings under ComfyUI-LN → 设置点/获取点 (auto-color, show links, middle-click creation, naming, convert all to links).

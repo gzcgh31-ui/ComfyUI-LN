@@ -4,7 +4,7 @@ import { app } from "../../scripts/app.js";
 // 实现照 ComfyUI-KJNodes 的 SetNode/GetNode（GPL-3.0，见 THIRD_PARTY_NOTICES.md）：
 // 纯前端虚拟节点，不进后端 prompt；排队时 Get 的输入直接解析到 Set 的来源，
 // 没有执行顺序问题。仅节点类型名、标题、菜单文案、设置命名空间换成 LN 壳。
-// 右键任意节点：添加获取点 / 添加设置点 / 添加文本预览 / 将所有输出转为 Set/Get。
+// 右键任意节点：添加获取点 / 添加设置点 / 添加预览任意 / 将所有输出转为 Set/Get。
 
 function connectById(graph, originId, originSlot, targetId, targetSlot, afterRerouteId) {
 	const target = graph.getNodeById(targetId);
@@ -1880,8 +1880,8 @@ app.registerExtension({
 						callback: () => { addNode("LNSetNode", node, { side: "right", offset: 30 }); }
 					},
 					{
-						content: "添加文本预览",
-						callback: () => { addNode("LNPreviewAsTextNode", node, { side: "right", offset: 30 }); }
+						content: "添加预览任意",
+						callback: () => { addNode("PreviewAny", node, { side: "right", offset: 30 }); }
 					},
 					{
 						content: "将所有输出转为 Set/Get",

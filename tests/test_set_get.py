@@ -23,48 +23,6 @@ if PACKAGE not in sys.modules:
     package.__path__ = [str(ROOT / "nodes")]
     sys.modules[PACKAGE] = package
 
-preview_as_text = importlib.import_module(f"{PACKAGE}.preview_as_text")
-
-
-class PreviewAsTextTests(unittest.TestCase):
-    def test_string_passthrough(self):
-        self.assertEqual(preview_as_text.preview_text("你好，世界"), "你好，世界")
-
-    def test_numbers_and_bool(self):
-        self.assertEqual(preview_as_text.preview_text(42), "42")
-        self.assertEqual(preview_as_text.preview_text(1.5), "1.5")
-        self.assertEqual(preview_as_text.preview_text(True), "True")
-
-    def test_none(self):
-        self.assertEqual(preview_as_text.preview_text(None), "None")
-        self.assertEqual(preview_as_text.preview_text(), "None")
-
-    def test_dict_json_chinese_not_escaped(self):
-        value = preview_as_text.preview_text({"名字": "原图", "n": 1})
-        self.assertIn('"名字": "原图"', value)
-
-    def test_tensor_str(self):
-        import torch
-
-        value = preview_as_text.preview_text(torch.zeros(2, 3))
-        self.assertIn("tensor(", value)
-
-    def test_unserializable_object_falls_back_to_str(self):
-        class Weird:
-            def __str__(self):
-                return "weird-value"
-
-        self.assertEqual(preview_as_text.preview_text(Weird()), "weird-value")
-
-    def test_schema(self):
-        _tests.skip_if_stubbed(self)
-        schema = preview_as_text.LNPreviewAsTextNode.define_schema()
-        self.assertEqual(schema.node_id, "LNPreviewAsTextNode")
-        self.assertEqual(schema.display_name, "文本预览 LN")
-        self.assertEqual(schema.category, "LN/工具")
-        self.assertTrue(schema.is_output_node)
-
-
 HARNESS = r"""
 const fs = require("fs");
 const assert = require("assert");
@@ -234,16 +192,16 @@ const setNode = graph._nodes.find(n => n.type === "LNSetNode" &&
   graph.getLink(n.inputs[0].link).origin_id === srcNode.id);
 assert(setNode, "paired Set fed by source, same name");
 
-// Right-click menu: four Chinese items; Add Preview creates LNPreviewAsTextNode
+// Right-click menu: four Chinese items; Add Preview creates official PreviewAny
 const menuExt = extensions.find(e => e.getNodeMenuItems);
 assert(menuExt, "context menu extension");
 const items = menuExt.getNodeMenuItems(target);
 assert.deepStrictEqual(items.map(i => i.content),
-  ["添加获取点", "添加设置点", "添加文本预览", "将所有输出转为 Set/Get"]);
+  ["添加获取点", "添加设置点", "添加预览任意", "将所有输出转为 Set/Get"]);
 const before = graph._nodes.length;
 items[2].callback();
 assert.strictEqual(graph._nodes.length, before + 1);
-assert.strictEqual(graph._nodes[graph._nodes.length - 1].type, "LNPreviewAsTextNode");
+assert.strictEqual(graph._nodes[graph._nodes.length - 1].type, "PreviewAny");
 
 console.log(JSON.stringify({ ok: true }));
 """
@@ -285,13 +243,26 @@ eval(src);
 assert(ext && ext.nodeCreated, "extension registered");
 
 // 原生徽章路径：金色 LN 徽章挂到 badges
-const n1 = { comfyClass: "LNOcrDetect", badges: [], size: [200, 80], flags: {} };
+const n1 = { comfyClass: "LNOcrDetect", title: "OCR检测 LN", badges: [], size: [200, 80], flags: {} };
 ext.nodeCreated(n1);
 const badge = n1.badges.map(b => typeof b === "function" ? b() : b)
   .find(b => b && b.text === "LN");
 assert(badge, "LN badge added");
 assert.strictEqual(badge.bgColor, "#e8c476");
 assert.strictEqual(badge.fgColor, "#201503");
+assert.strictEqual(n1.title, "OCR检测", "title drops LN suffix, badge carries LN");
+assert.strictEqual(n1.badges.length, 1, "exactly one badge");
+
+// 前端原生深色 LN 徽章 + 旧版 ComfyUI-LN 徽章并排时，只留一个金色 LN
+const n4 = { comfyClass: "LNTextRedraw", title: "文字重绘 LN",
+  badges: [{ text: "LN", bgColor: "#123" }, () => ({ text: "ComfyUI-LN" })],
+  size: [200, 80], flags: {} };
+ext.nodeCreated(n4);
+assert.strictEqual(n4.title, "文字重绘");
+assert.strictEqual(n4.badges.length, 1, "duplicate badges removed");
+const only = typeof n4.badges[0] === "function" ? n4.badges[0]() : n4.badges[0];
+assert.strictEqual(only.text, "LN");
+assert.strictEqual(only.bgColor, "#e8c476");
 
 // 非 LN 节点不加
 const n2 = { comfyClass: "KSampler", badges: [], size: [200, 80], flags: {} };
