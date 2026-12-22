@@ -1,5 +1,9 @@
 # ComfyUI-LN 更新说明
 
+## v3.14.0
+
+- 新增 LN-OCR检测（LN/文本，共 32 个节点）：用 RapidOCR（PP-OCR 模型，ONNX CPU 推理，模型随包自带无需下载）识别图中中文/英文/标点并给出位置。OCR文本输出为 `<ref>文字</ref><box>坐标</box>` 格式（0-1000 相对坐标，按阅读顺序），可直接连 LN-文字重绘；另出文字遮罩、标注图（画框+序号，节点内预览）和纯文本。置信度阈值默认 0.5。新增依赖 rapidocr 与 onnxruntime，更新后跑安装脚本自动安装；缺依赖时节点给出中文安装说明，不影响插件加载。
+
 ## v3.13.0
 
 - 新增模型下拉悬停预览（不新增节点，共 31 个节点）：在任意 LoRA / Checkpoint / 扩散模型下拉列表（包括官方 LoraLoader、CheckpointLoaderSimple、UNETLoader）里把鼠标停在某个模型名字上，旁边浮出预览图。预览图与模型文件放同一文件夹、同名即可，如 `xxx.safetensors` 配 `xxx.png` 或 `xxx.preview.png`（支持 png/jpg/jpeg/webp/gif，Civitai 下载的预览图命名可直接用）；没有预览图不弹空框。同名文件跨类别冲突时按 LoRA > Checkpoint > 扩散模型取第一个有预览图的。设置里可关（LN 模型悬停预览，默认开）。更新后需 Ctrl+F5 硬刷新页面。

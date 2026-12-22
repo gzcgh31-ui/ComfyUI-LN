@@ -17,6 +17,7 @@ from .mask_area_condition import LNMaskAreaCondition
 from .mask_bounding_box import LNMaskBoundingBox
 from .mask_crop import LNMaskCrop
 from .mask_grow_blur import LNMaskGrowBlur
+from .ocr_detect import LNOcrDetect
 from .outpaint_board import LNOutpaintBoard
 from .preview_bridge import LNPreviewBridge, LNPreviewBridgeLatent
 from .random_seed import LNRandomSeed
@@ -47,6 +48,7 @@ NODE_CLASSES: tuple[type[io.ComfyNode], ...] = (
     LNMaskAreaCondition,
     LNMaskBoundingBox,
     LNMaskCrop,
+    LNOcrDetect,
     LNOutpaintBoard,
     LNRandomSeed,
     LNRemoveSolidColorBackground,
@@ -82,6 +84,7 @@ __all__ = [
     "LNMaskAreaCondition",
     "LNMaskBoundingBox",
     "LNMaskCrop",
+    "LNOcrDetect",
     "LNOutpaintBoard",
     "LNRandomSeed",
     "LNRemoveSolidColorBackground",

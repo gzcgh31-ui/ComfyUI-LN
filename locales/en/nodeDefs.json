@@ -1386,5 +1386,33 @@
         "tooltip": "The patched model; feed it to the sampler."
       }
     }
+  },
+  "LNOcrDetect": {
+    "display_name": "LN-OCR Detect",
+    "description": "Recognizes text in an image (Chinese, English, punctuation) with positions: the OCR Text output uses the <ref>text</ref><box>coords</box> format (0-1000 relative coordinates) and connects directly to LN-Text Redraw; also outputs a text mask, an annotated image (boxes + numbers, previewed in the node) and plain text. Engine: RapidOCR (PP-OCR models, CPU inference, models bundled with the package — no download).",
+    "inputs": {
+      "image": {
+        "name": "Image",
+        "tooltip": "Image to recognize. Batches are processed frame by frame; mask and annotated image stay batch-aligned; OCR text is concatenated per frame."
+      },
+      "threshold": {
+        "name": "Confidence Threshold",
+        "tooltip": "Results below this confidence are dropped: higher is cleaner but may miss text, lower keeps more but may include errors. Default 0.5; lower to 0.3 for small text."
+      }
+    },
+    "outputs": {
+      "0": {
+        "name": "OCR Text"
+      },
+      "1": {
+        "name": "Text Mask"
+      },
+      "2": {
+        "name": "Annotated Image"
+      },
+      "3": {
+        "name": "Plain Text"
+      }
+    }
   }
 }

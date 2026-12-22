@@ -8,3 +8,6 @@ mediapipe>=0.10.0
 ultralytics>=8.3.162
 # SAM 加载器（SAM1 / MobileSAM）
 segment-anything>=1.0
+# OCR检测（RapidOCR：PP-OCR 模型随包自带，ONNX CPU 推理；onnxruntime 非官方自带需声明）
+rapidocr>=3.0
+onnxruntime>=1.17
