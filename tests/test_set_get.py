@@ -203,6 +203,46 @@ items[2].callback();
 assert.strictEqual(graph._nodes.length, before + 1);
 assert.strictEqual(graph._nodes[graph._nodes.length - 1].type, "PreviewAny");
 
+// Search registration: class statics carry Chinese title/category/aliases
+assert.strictEqual(nodeTypes.LNSetNode.title, "设置点 LN");
+assert.strictEqual(nodeTypes.LNGetNode.title, "获取点 LN");
+assert.strictEqual(nodeTypes.LNSetNode.category, "LN/工具");
+assert.strictEqual(nodeTypes.LNGetNode.category, "LN/工具");
+assert(nodeTypes.LNSetNode.search_aliases.includes("设置点"));
+assert(nodeTypes.LNGetNode.search_aliases.includes("获取点"));
+assert(nodeTypes.LNGetNode.search_aliases.includes("GetNode"));
+
+// Search index: frontend synthesizes frontend-only defs with
+// display_name = type name and no aliases; the hook must patch them so
+// searching 设置点/获取点 hits.
+const searchExt = extensions.find(e => e.beforeRegisterVueAppNodeDefs);
+assert(searchExt, "search defs extension registered");
+const defs = [
+  { name: "LNSetNode", display_name: "LNSetNode", category: "LN/工具" },
+  { name: "LNGetNode", display_name: "LNGetNode", category: "LN/工具" },
+  { name: "KSampler", display_name: "K采样器", category: "采样" },
+];
+searchExt.beforeRegisterVueAppNodeDefs(defs);
+const setDef = defs.find(d => d.name === "LNSetNode");
+const getDef = defs.find(d => d.name === "LNGetNode");
+assert.strictEqual(setDef.display_name, "设置点 LN");
+assert.strictEqual(getDef.display_name, "获取点 LN");
+assert.strictEqual(setDef.category, "LN/工具");
+assert.strictEqual(getDef.category, "LN/工具");
+for (const alias of ["设置点", "Set", "SetNode"])
+  assert(setDef.search_aliases.includes(alias), "set alias " + alias);
+for (const alias of ["获取点", "Get", "GetNode"])
+  assert(getDef.search_aliases.includes(alias), "get alias " + alias);
+assert(setDef.description && getDef.description, "descriptions present");
+assert.strictEqual(defs.find(d => d.name === "KSampler").display_name, "K采样器",
+  "unrelated defs untouched");
+
+// Missing synthesized defs are added, not skipped
+const emptyDefs = [];
+searchExt.beforeRegisterVueAppNodeDefs(emptyDefs);
+assert.strictEqual(emptyDefs.length, 2);
+assert(emptyDefs.some(d => d.name === "LNGetNode" && d.display_name === "获取点 LN"));
+
 console.log(JSON.stringify({ ok: true }));
 """
 

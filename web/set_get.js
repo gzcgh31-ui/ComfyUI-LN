@@ -624,6 +624,8 @@ app.registerExtension({
 		class LNSetNode extends LGraphNode {
 			static title = "设置点 LN";
 			static category = "LN/工具";
+			static description = "按名字存值，获取点可按名取用，免拉长线。";
+			static search_aliases = ["设置点", "Set", "SetNode", "LNSetNode", "存值", "变量"];
 			serialize_widgets = true;
 			drawConnection = false;
 			slotColor = "#FFF";
@@ -967,6 +969,8 @@ app.registerExtension({
 		class LNGetNode extends LGraphNode {
 			static title = "获取点 LN";
 			static category = "LN/工具";
+			static description = "按名字取用设置点存的值，免拉长线。";
+			static search_aliases = ["获取点", "Get", "GetNode", "LNGetNode", "取用", "变量"];
 			serialize_widgets = true;
 			drawConnection = false;
 			currentSetter = null;
@@ -1290,6 +1294,49 @@ app.registerExtension({
 		}
 
 		LiteGraph.registerNodeType("LNGetNode", LNGetNode);
+	},
+});
+
+// region Search: 设置点/获取点 are frontend-only virtual nodes, so they have
+// no backend /object_info entry. The frontend synthesizes a search def for
+// registered frontend-only types but with display_name = type name
+// (LNSetNode/LNGetNode) and no aliases, so searching 设置点/获取点 finds
+// nothing. Patch the synthesized defs with Chinese display names + aliases
+// before they enter the node search index.
+const LN_SET_GET_SEARCH_DEFS = {
+	LNSetNode: {
+		display_name: "设置点 LN",
+		category: "LN/工具",
+		description: "按名字存值，获取点可按名取用，免拉长线。",
+		search_aliases: ["设置点", "Set", "SetNode", "LNSetNode", "存值", "变量"],
+	},
+	LNGetNode: {
+		display_name: "获取点 LN",
+		category: "LN/工具",
+		description: "按名字取用设置点存的值，免拉长线。",
+		search_aliases: ["获取点", "Get", "GetNode", "LNGetNode", "取用", "变量"],
+	},
+};
+app.registerExtension({
+	name: "ComfyUI-LN.SetGetSearch",
+	beforeRegisterVueAppNodeDefs(defs) {
+		for (const [name, patch] of Object.entries(LN_SET_GET_SEARCH_DEFS)) {
+			const def = defs.find((d) => d.name === name);
+			if (def) {
+				Object.assign(def, patch);
+			} else {
+				defs.push({
+					name,
+					input: { required: {}, optional: {} },
+					output: [],
+					output_name: [],
+					output_is_list: [],
+					output_node: false,
+					python_module: "custom_nodes.frontend_only",
+					...patch,
+				});
+			}
+		}
 	},
 });
 
