@@ -1,4 +1,8 @@
-# ComfyUI-LN
+<p align="center">
+  <img src="assets/logo.svg" alt="ComfyUI-LN" width="360">
+</p>
+
+<h1 align="center">ComfyUI-LN</h1>
 
 这是自用的 ComfyUI V3 多节点插件。当前包含 GPT Image 生成编辑、图像对比、
 多图拼接、图片标题、文字添加、文字重绘、OCR检测、是否为空、拼接器到边界框、遮罩边界框、遮罩裁剪、拼接器、

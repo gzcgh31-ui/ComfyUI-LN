@@ -1,4 +1,8 @@
-# ComfyUI-LN
+<p align="center">
+  <img src="assets/logo.svg" alt="ComfyUI-LN" width="360">
+</p>
+
+<h1 align="center">ComfyUI-LN</h1>
 
 A personal ComfyUI V3 multi-node pack. All nodes live under the `LN` root category.
 
